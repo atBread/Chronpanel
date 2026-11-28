@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="mdui-theme-auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no">
+<meta name="renderer" content="webkit">
+<title>考试看板</title>
+<link rel="icon" type="image/svg+xml" href="https://fonts.gstatic.com/s/i/materialicons/schedule/v12/24px.svg">
+<link rel="stylesheet" href="https://unpkg.com/mdui@2/mdui.css">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<script src="https://unpkg.com/mdui@2/mdui.global.js"></script>
+<script src="./src/xlsx.full.min.js"></script>
+<!-- 拆分后的样式：按原级联顺序加载 -->
+<link rel="stylesheet" href="./src/billboard/css/01-base.css">
+<link rel="stylesheet" href="./src/billboard/css/02-dashboard.css">
+<link rel="stylesheet" href="./src/billboard/css/03-plan.css">
+<link rel="stylesheet" href="./src/billboard/css/04-exam-days.css">
+<link rel="stylesheet" href="./src/billboard/css/05-plan-shell.css">
+<link rel="stylesheet" href="./src/billboard/css/06-focus.css">
+<link rel="stylesheet" href="./src/billboard/css/07-responsive.css">
+<link rel="stylesheet" href="./src/billboard/css/08-overlays.css">
+<link rel="stylesheet" href="./src/billboard/css/09-settings.css">
+<link rel="stylesheet" href="./src/billboard/css/10-skeleton.css">
+<link rel="stylesheet" href="./src/billboard/css/11-clocks.css">
+<link rel="stylesheet" href="./src/billboard/css/12-layout-preview.css">
+</head>
+<body>
+
+<!-- ==================== 顶栏（variant=medium，参考 mdui 示例） ==================== -->
+<mdui-top-app-bar class="app-top-bar" variant="medium" scroll-behavior="shrink elevate">
+  <img class="top-bar-logo" src="./src/favicon.png" alt="合肥六中Logo">
+  <mdui-top-app-bar-title>考试看板</mdui-top-app-bar-title>
+  <div style="flex-grow: 1"></div>
+  <div class="top-bar-actions">
+    <mdui-button-icon id="themeToggleBtn" icon="dark_mode" title="切换深浅色"></mdui-button-icon>
+    <mdui-button-icon id="fullscreenBtn" icon="fullscreen" title="全屏"></mdui-button-icon>
+  </div>
+</mdui-top-app-bar>
+
+<div class="app">
+  <br><br>
+  <!-- ==================== 主页（倒计时） ==================== -->
+  <main id="dashboardPage" class="page active">
+    <div class="card home-card">
+      <div class="title">考试倒计时时钟</div>
+      <div class="clock-panel">
+      <!-- 指针式时钟（由时钟样式设置控制显隐） -->
+      <div class="analog-clock" id="analogClock" aria-hidden="true">
+        <svg class="ac-bg" viewBox="0 0 461 461" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
+          <path class="ac-petal" clip-rule="evenodd" fill-rule="evenodd" d="M93.6379 63.9405C89.7543 78.4344 78.4333 89.7554 63.9394 93.639L56.4989 95.6327C34.0934 101.636 20.7969 124.666 26.8005 147.072L28.7201 154.236C32.6038 168.73 28.46 184.195 17.8497 194.805L12.3015 200.353C-4.1005 216.755 -4.10051 243.348 12.3015 259.75L17.9236 265.372C28.5338 275.983 32.6776 291.447 28.794 305.941L26.8004 313.382C20.7968 335.787 34.0933 358.817 56.4989 364.821L63.9395 366.815C78.4334 370.698 89.7544 382.019 93.638 396.513L95.6322 403.956C101.636 426.361 124.666 439.658 147.071 433.654L154.513 431.66C169.007 427.777 184.472 431.92 195.082 442.531L200.353 447.802C216.755 464.204 243.348 464.204 259.75 447.802L265.097 442.455C275.707 431.845 291.172 427.701 305.666 431.585L313.383 433.653C335.788 439.656 358.818 426.36 364.822 403.954L366.815 396.515C370.699 382.021 382.02 370.7 396.514 366.816L403.955 364.822C426.361 358.819 439.657 335.789 433.654 313.383L431.586 305.665C427.702 291.172 431.846 275.707 442.456 265.096L447.802 259.75C464.204 243.348 464.204 216.755 447.802 200.353L442.53 195.081C431.92 184.471 427.776 169.006 431.66 154.512L433.654 147.071C439.657 124.665 426.361 101.635 403.955 95.6312L396.514 93.6373C382.02 89.7537 370.699 78.4327 366.815 63.9389L364.822 56.4994C358.818 34.0938 335.788 20.7974 313.383 26.8009L305.942 28.7946C291.448 32.6782 275.983 28.5345 265.373 17.9242L259.75 12.3015C243.348 -4.10051 216.755 -4.1005 200.353 12.3015L194.806 17.8491C184.196 28.4593 168.731 32.6031 154.237 28.7195L147.071 26.7995C124.666 20.7959 101.636 34.0924 95.6322 56.498L93.6379 63.9405Z"/>
+        </svg>
+        <div class="ac-center">
+          <div class="ac-hand ac-hour" id="acHour"></div>
+          <div class="ac-hand ac-minute" id="acMinute"></div>
+          <div class="ac-hand ac-second" id="acSecond"></div>
+        </div>
+        <div class="ac-pin"></div>
+      </div>
+      <!-- 标准样式时钟（移植自 exam-dashboard.html，默认显示） -->
+      <div class="round-clock-wrap" id="standardClock" title="点击放大">
+        <svg class="round-clock" id="roundClock" viewBox="0 0 400 400" role="img" aria-label="圆形实时时钟">
+          <circle class="clock-face-border" cx="200" cy="200" r="186"></circle>
+          <g id="clockTicks" class="clock-ticks"></g>
+          <g id="clockNumbers" class="clock-numbers"></g>
+          <text class="clock-date" id="clockDate" x="200" y="256">----/--/-- 日</text>
+          <g id="clockHands">
+            <line class="clock-hour" x1="200" y1="200" x2="200" y2="118"></line>
+            <line class="clock-minute" x1="200" y1="200" x2="200" y2="78"></line>
+            <line class="clock-second" x1="200" y1="218" x2="200" y2="58"></line>
+            <circle class="clock-pin-outer" cx="200" cy="200" r="7"></circle>
+          </g>
+        </svg>
+      </div>
+      <div class="now-time" id="nowTime" title="点击放大">--:--:--</div>
+      </div>
+      <div class="countdown-panel">
+      <div class="divider"></div>
+      <div class="main-label" id="mainLabel">当前状态</div>
+      <div class="main-name waiting" id="mainName">暂无考试安排</div>
+      <div class="cd-row" id="cdRow" title="点击放大">
+        <div class="cd-unit"><div class="cd-num" id="cdA">0</div><div class="cd-text" id="cdAT">天</div></div>
+        <div class="cd-unit"><div class="cd-num" id="cdB">00</div><div class="cd-text" id="cdBT">时</div></div>
+        <div class="cd-unit"><div class="cd-num" id="cdC">00</div><div class="cd-text" id="cdCT">分</div></div>
+        <div class="cd-unit"><div class="cd-num" id="cdD">00</div><div class="cd-text" id="cdDT">秒</div></div>
+      </div>
+      <div class="status" id="status">请添加考试</div>
+      <div class="exam-progress-wrap">
+        <div class="progress-caption"><span>考试进度</span><b id="examProgressText">0%</b></div>
+        <mdui-linear-progress id="examProgress" value="0"></mdui-linear-progress>
+      </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ==================== 底部应用栏：首页 / 设置 + 播放全域时间 FAB ==================== -->
+<mdui-bottom-app-bar id="quickBar" class="quick-bar" fab-detach scroll-behavior="hide" scroll-threshold="30">
+  <mdui-button-icon id="navHomeBtn" icon="home" title="首页" aria-label="首页"></mdui-button-icon>
+  <mdui-button-icon id="navSettingsBtn" icon="settings" title="设置" aria-label="设置"></mdui-button-icon>
+  <mdui-button-icon id="openPlanBtn" icon="edit_calendar" title="编辑考试计划" aria-label="编辑考试计划"></mdui-button-icon>
+  <div style="flex-grow: 1"></div>
+  <mdui-fab id="playFab" icon="play_arrow" title="播放全域时间界面" aria-label="播放全域时间界面"></mdui-fab>
+</mdui-bottom-app-bar>
+
+<!-- ==================== 焦点放大模式 ==================== -->
+<div id="focusOverlay" class="focus-overlay" aria-hidden="true">
+  <div class="focus-main" id="focusMain">
+    <div id="focusClockView" style="display:none">
+      <div class="focus-clock" id="focusClockTime">--:--:--</div>
+      <div class="focus-clock-date" id="focusClockDate">----/--/--</div>
+    </div>
+    <div id="focusCdView" style="display:none">
+      <div class="focus-cd-label" id="focusCdLabel">距离考试开始</div>
+      <div class="focus-cd-name" id="focusCdName">--</div>
+      <div class="focus-cd-row">
+        <div class="focus-cd-unit"><div class="focus-cd-num" id="focusCdA">0</div><div class="focus-cd-text" id="focusCdAT">天</div></div>
+        <div class="focus-cd-unit"><div class="focus-cd-num" id="focusCdB">00</div><div class="focus-cd-text" id="focusCdBT">时</div></div>
+        <div class="focus-cd-unit"><div class="focus-cd-num" id="focusCdC">00</div><div class="focus-cd-text" id="focusCdCT">分</div></div>
+        <div class="focus-cd-unit"><div class="focus-cd-num" id="focusCdD">00</div><div class="focus-cd-text" id="focusCdDT">秒</div></div>
+      </div>
+      <div class="focus-status" id="focusStatus">请添加考试日程</div>
+      <div class="exam-progress-wrap">
+        <div class="progress-caption"><span>考试进度</span><b id="focusProgressText">0%</b></div>
+        <mdui-linear-progress id="focusProgress" value="0"></mdui-linear-progress>
+      </div>
+      <div class="focus-widgets" id="focusWidgets">
+        <div class="fw-item fw-subject" id="fwSubject" hidden>--</div>
+        <div class="fw-item fw-range" id="fwRange" hidden>--</div>
+        <div class="fw-item fw-next" id="fwNext" hidden>--</div>
+        <div class="fw-item fw-clock" id="fwClock" hidden>--:--:--</div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- 返回与全屏并行放在左上角 -->
+<div class="focus-nav-group" id="focusNavGroup">
+  <mdui-button-icon id="focusCloseBtn" class="focus-close" icon="arrow_back" title="退出放大"></mdui-button-icon>
+  <mdui-button-icon id="focusFullscreenBtn" class="focus-fullscreen" icon="fullscreen" title="全屏"></mdui-button-icon>
+</div>
+<div class="focus-hint" id="focusHint">点击右上角小组件以切换焦点</div>
+
+<!-- 右上角小挂件 -->
+<div id="focusPip" class="focus-pip" aria-hidden="true">
+  <div id="focusPipClockView" style="display:none">
+    <div class="focus-pip-label">时钟</div>
+    <div class="focus-pip-clock" id="focusPipClockTime">--:--:--</div>
+    <div class="focus-pip-date" id="focusPipClockDate">----/--/--</div>
+  </div>
+  <div id="focusPipCdView" style="display:none">
+    <div class="focus-pip-label" id="focusPipLabel">倒计时</div>
+    <div class="focus-pip-name waiting" id="focusPipName">--</div>
+    <div class="focus-pip-cd" id="focusPipCd">--:--:--</div>
+    <div class="focus-pip-status" id="focusPipStatus">--</div>
+  </div>
+</div>
+
+<!-- ==================== 计划管理副页面（一镜到底目标） ==================== -->
+<div id="planPageOverlay" class="plan-page-overlay" aria-hidden="true">
+  <div class="plan-page-content">
+    <div class="plan-inner">
+      <div class="plan-header">
+        <mdui-button-icon id="planCloseBtn" class="back-btn" icon="arrow_back" title="返回"></mdui-button-icon>
+        <h1 class="page-title">考试计划管理</h1>
+      </div>
+
+      <div class="plan-column plan-left">
+      <section class="card" aria-labelledby="examDaysTitle">
+        <h2 class="list-title" id="examDaysTitle">添加考试（按天管理）</h2>
+        <p class="settings-desc">每天一组层叠卡片：最前面是当天日期设置，后面是当天各科目小卡；点击小卡或「查看全部」可从右侧拉开侧边栏管理所有科目。</p>
+        <div id="examDays"></div>
+
+        <!-- 沿用 branch.html：科目下拉隐藏，仅供自定义科目对话框复用 -->
+        <mdui-select id="subjectSelect" variant="outlined" label="科目" style="display:none" aria-hidden="true">
+          <mdui-menu-item value="语文">语文</mdui-menu-item>
+          <mdui-menu-item value="数学">数学</mdui-menu-item>
+          <mdui-menu-item value="英语">英语</mdui-menu-item>
+          <mdui-menu-item value="物理">物理</mdui-menu-item>
+          <mdui-menu-item value="化学">化学</mdui-menu-item>
+          <mdui-menu-item value="生物">生物</mdui-menu-item>
+          <mdui-menu-item value="政治">政治</mdui-menu-item>
+          <mdui-menu-item value="历史">历史</mdui-menu-item>
+          <mdui-menu-item value="地理">地理</mdui-menu-item>
+          <mdui-menu-item value="__custom__">自定义…</mdui-menu-item>
+        </mdui-select>
+      </section>
+      </div>
+
+      <div class="plan-column plan-right">
+      <section class="card" aria-labelledby="importTitle">
+        <h2 class="list-title" id="importTitle">导入考试日程</h2>
+        <p class="settings-desc">支持 CSV / TSV / TXT / XLSX 文件或直接粘贴文本。表格的方向、表头行、内容范围与每一列的含义都由你指定。</p>
+
+        <div id="importFilePane">
+          <input type="file" id="importFile" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
+          <mdui-button id="importPickBtn" variant="outlined" icon="attach_file">选择文件</mdui-button>
+          <span class="import-file-name" id="importFileName">未选择文件</span>
+        </div>
+
+        <div id="importTextPane">
+          <mdui-text-field id="importText" label="或直接粘贴表格内容（每行一条，列间用 Tab / 逗号 / 分号分隔）" variant="outlined" rows="6" textarea clearable></mdui-text-field>
+        </div>
+
+        <div class="form-row" style="margin-top:12px">
+          <mdui-select id="importSep" variant="outlined" label="列分隔符">
+            <mdui-menu-item value="auto" selected>自动识别</mdui-menu-item>
+            <mdui-menu-item value="tab">Tab 制表符</mdui-menu-item>
+            <mdui-menu-item value="comma">逗号 ,</mdui-menu-item>
+            <mdui-menu-item value="semicolon">分号 ;</mdui-menu-item>
+          </mdui-select>
+        </div>
+
+        <mdui-button id="importParseBtn" variant="filled" class="btn-primary" icon="table_rows">解析表格</mdui-button>
+        <div class="import-msg" id="importParseMsg"></div>
+
+        <div id="importConfig" hidden>
+          <div class="import-config-title">表格结构</div>
+          <div class="form-row">
+            <mdui-select id="importOrientation" variant="outlined" label="表格方向">
+              <mdui-menu-item value="vertical" selected>纵向（行是记录，列是字段）</mdui-menu-item>
+              <mdui-menu-item value="horizontal">横向（列是记录，行是字段）</mdui-menu-item>
+            </mdui-select>
+          </div>
+          <div class="form-row">
+            <mdui-text-field id="importHeaderRow" variant="outlined" type="number" min="1" value="1" label="表头在第几行"></mdui-text-field>
+            <mdui-text-field id="importStartRow" variant="outlined" type="number" min="1" value="2" label="实际内容从第几行"></mdui-text-field>
+            <mdui-text-field id="importEndRow" variant="outlined" type="number" min="1" value="6" label="实际内容到第几行"></mdui-text-field>
+          </div>
+
+          <div class="import-config-title">指定每一列的含义（程序不会自动判断）</div>
+          <div class="import-column-map" id="importColumns"></div>
+
+          <div class="import-config-title">预览（按你指定的含义解析）</div>
+          <div class="import-preview-table" id="importPreview"></div>
+          <div class="import-msg" id="importResultMsg"></div>
+
+          <div class="import-actions">
+            <mdui-button id="importConfirmBtn" variant="filled" class="btn-primary" icon="download">导入</mdui-button>
+            <mdui-button id="importCancelBtn" variant="outlined">取消</mdui-button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="examListTitle">
+        <h2 class="list-title" id="examListTitle">考试列表</h2>
+        <div id="examList"></div>
+      </section>
+      </div>
+    </div>
+  </div>
+  <!-- 侧边栏：点击某天的科目小卡后拉开，展示并管理当天所有科目 -->
+  <div id="dayDrawerScrim" class="day-drawer-scrim" aria-hidden="true"></div>
+  <aside id="daySubjectDrawer" class="day-drawer" aria-hidden="true" aria-label="当天考试科目">
+    <div class="day-drawer-head">
+      <div>
+        <div class="day-drawer-title">当天考试科目</div>
+        <div class="day-drawer-subtitle" id="dayDrawerDate">--</div>
+      </div>
+      <mdui-button-icon id="dayDrawerClose" icon="close" title="关闭" aria-label="关闭"></mdui-button-icon>
+    </div>
+    <div class="day-drawer-body">
+      <div id="dayDrawerList" class="day-drawer-list"></div>
+      <mdui-button id="drawerAddSubjectBtn" class="day-add-subject" variant="tonal" icon="add">添加科目</mdui-button>
+      <div class="day-subject-editor" id="dayDrawerEditor">
+        <div class="form-row day-subject-form">
+          <mdui-button class="subject-picker" variant="outlined" icon="school" data-subject="">选择科目</mdui-button>
+          <div class="subject-dropdown">
+            <div class="subject-grid"></div>
+            <div class="subject-grid-actions">
+              <mdui-button class="subject-grid-custom" variant="text">自定义科目</mdui-button>
+            </div>
+          </div>
+        </div>
+        <div class="day-time-row">
+          <mdui-text-field class="day-time-input" label="开始时间" variant="outlined" type="time"></mdui-text-field>
+          <mdui-text-field class="day-time-input" label="结束时间" variant="outlined" type="time"></mdui-text-field>
+        </div>
+        <div class="day-editor-actions">
+          <mdui-button class="day-cancel-subject" variant="outlined">取消</mdui-button>
+          <mdui-button class="day-confirm-subject" variant="filled" icon="check">确认添加</mdui-button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ==================== 设置副页面 ==================== -->
+<div id="settingsPageOverlay" class="settings-page-overlay" aria-hidden="true">
+  <div class="settings-page-content">
+    <div class="settings-inner">
+      <div class="plan-header">
+        <h1 class="page-title">设置</h1>
+      </div>
+
+      <section class="card" aria-labelledby="themeSettingsTitle">
+        <h2 class="list-title setting-title" id="themeSettingsTitle"><mdui-icon name="brightness_auto"></mdui-icon>深浅色模式</h2>
+        <p class="settings-desc">选择应用的显示主题。</p>
+        <mdui-segmented-button-group id="themeSegmented" class="theme-segmented" selects="single" full-width>
+          <mdui-segmented-button value="auto" icon="brightness_auto">跟随系统</mdui-segmented-button>
+          <mdui-segmented-button value="light" icon="light_mode">浅色</mdui-segmented-button>
+          <mdui-segmented-button value="dark" icon="dark_mode">深色</mdui-segmented-button>
+        </mdui-segmented-button-group>
+      </section>
+
+      <section class="card" aria-labelledby="colorSettingsTitle">
+        <h2 class="list-title setting-title" id="colorSettingsTitle"><mdui-icon name="palette"></mdui-icon>主题配色</h2>
+        <p class="settings-desc">选择一个颜色，自动生成整套浅色与深色配色。</p>
+        <div class="color-swatches" id="colorSwatches">
+          <button type="button" class="color-swatch" data-color="#006463" style="background:#006463" title="#006463" aria-label="配色 #006463"></button>
+          <button type="button" class="color-swatch" data-color="#6750a4" style="background:#6750a4" title="#6750a4" aria-label="配色 #6750a4"></button>
+          <button type="button" class="color-swatch" data-color="#005ac1" style="background:#005ac1" title="#005ac1" aria-label="配色 #005ac1"></button>
+          <button type="button" class="color-swatch" data-color="#9c4146" style="background:#9c4146" title="#9c4146" aria-label="配色 #9c4146"></button>
+          <button type="button" class="color-swatch" data-color="#3f6212" style="background:#3f6212" title="#3f6212" aria-label="配色 #3f6212"></button>
+          <button type="button" class="color-swatch" data-color="#7d5260" style="background:#7d5260" title="#7d5260" aria-label="配色 #7d5260"></button>
+        </div>
+        <div class="custom-color-row">
+          <label for="customColorInput">自定义颜色</label>
+          <input type="color" id="customColorInput" value="#006463" aria-label="自定义主题色">
+          <span class="custom-color-value" id="customColorValue">#006463</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="clockStyleSettingsTitle">
+        <h2 class="list-title setting-title" id="clockStyleSettingsTitle"><mdui-icon name="schedule"></mdui-icon>时钟样式</h2>
+        <p class="settings-desc">选择首页与大时间界面显示的指针时钟样式，默认使用标准样式。</p>
+        <mdui-segmented-button-group id="clockStyleSegmented" class="theme-segmented clock-style-segmented" selects="single" full-width>
+          <mdui-segmented-button value="materialyou" icon="blur_on">Material-You 样式</mdui-segmented-button>
+          <mdui-segmented-button value="standard" icon="schedule">标准样式</mdui-segmented-button>
+        </mdui-segmented-button-group>
+      </section>
+
+      <section class="card" id="layoutSettingsCard" aria-labelledby="layoutSettingsTitle">
+        <h2 class="list-title setting-title" id="layoutSettingsTitle"><mdui-icon name="crop_landscape"></mdui-icon>横屏首页尺寸</h2>
+        <p class="settings-desc">仅调节横屏时首页大框的长宽；竖屏宽度保持不变。拖动滑块时会以实际大小短暂弹出预览。</p>
+        <div class="layout-slider-row">
+          <div class="layout-slider-label"><span>卡片宽度</span><b id="homeWidthValue">1120 px</b></div>
+          <mdui-slider id="homeWidthSlider" min="700" max="1600" step="20" value="1120" labeled></mdui-slider>
+        </div>
+        <div class="layout-slider-row">
+          <div class="layout-slider-label"><span>卡片高度</span><b id="homeHeightValue">560 px</b></div>
+          <mdui-slider id="homeHeightSlider" min="420" max="1000" step="20" value="560" labeled></mdui-slider>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="widgetSettingsTitle">
+        <h2 class="list-title setting-title" id="widgetSettingsTitle"><mdui-icon name="widgets"></mdui-icon>大时间界面小部件</h2>
+        <p class="settings-desc">勾选要在放大界面中显示的内容，下方为实时预览。</p>
+        <div class="widget-chips" id="widgetChips">
+          <mdui-chip selectable filter data-widget="subject">当前科目</mdui-chip>
+          <mdui-chip selectable filter data-widget="range" selected>考试时间段</mdui-chip>
+          <mdui-chip selectable filter data-widget="next">下一科目</mdui-chip>
+          <mdui-chip selectable filter data-widget="clock" selected>当前时间</mdui-chip>
+        </div>
+        <div class="preview-caption">效果预览</div>
+        <div class="widget-preview" id="widgetPreview"></div>
+      </section>
+    </div>
+  </div>
+
+</div>
+
+<!-- 自定义科目对话框 -->
+<mdui-dialog id="customSubjectDialog" close-on-esc close-on-overlay-click>
+  <span slot="headline">自定义科目</span>
+  <div slot="description" style="width:min(320px,70vw);display:flex;flex-direction:column;gap:12px;">
+    <mdui-text-field id="customSubjectInput" label="科目名称" variant="outlined" placeholder="如……还能有什么别的科目吗" clearable></mdui-text-field>
+    <mdui-checkbox id="persistSubjectCheck" selected>持久化保存该自定义科目，下次仍然可选</mdui-checkbox>
+    <mdui-select id="delCustomSubjectSelect" variant="outlined" label="管理已保存自定义科目"  placeholder="添加的科目找不到则说明它未持久化保存"></mdui-select>
+  </div>
+  <mdui-button slot="action" variant="text" id="customSubjectCancel">取消</mdui-button>
+  <mdui-button slot="action" variant="tonal" id="customSubjectConfirm">确定</mdui-button>
+</mdui-dialog>
+
+<!-- 表格审阅对话框：导入后自动弹出，可视化原始表格并让用户审阅行列功能 -->
+<mdui-dialog id="tableReviewDialog" close-on-esc close-on-overlay-click>
+  <span slot="headline">审阅表格内容</span>
+  <div slot="description" class="rv-wrap">
+    <div class="rv-topbar">
+      <span class="rv-topbar-label">表格方向（决定哪些行列是记录）</span>
+      <mdui-segmented-button-group id="rvOrientation" selects="single">
+        <mdui-segmented-button value="vertical" selected>纵向（行是记录，列是字段）</mdui-segmented-button>
+        <mdui-segmented-button value="horizontal">横向（列是记录，行是字段）</mdui-segmented-button>
+      </mdui-segmented-button-group>
+      <mdui-checkbox id="rvHeader" checked>首行/首列是表头</mdui-checkbox>
+    </div>
+    <div class="rv-tip">程序已尝试猜测字段含义并预填到可用一侧的选项中（带底色的单元格为猜测依据）。方向决定记录按行还是按列读取，另一侧选项会自动禁用；<strong>不会自动导入</strong>，需审阅后点击下方“确认导入”。</div>
+    <div class="rv-scroll" id="rvScroll"><table class="rv-table" id="rvTable"></table></div>
+    <div class="rv-count" id="rvCount"></div>
+  </div>
+  <mdui-button slot="action" variant="text" id="rvCancel">取消</mdui-button>
+  <mdui-button slot="action" variant="filled" class="btn-primary" icon="download" id="rvConfirm">确认导入</mdui-button>
+</mdui-dialog>
+
+<div id="morphLayer"></div>
+
+<!-- 拖动尺寸滑块时的 100% 实际大小预览浮层 -->
+<div class="layout-preview-float" id="layoutPreviewFloat" aria-hidden="true">
+  <div class="preview-badge">预览 · 100%</div>
+  <div class="layout-preview-body" id="layoutPreviewBody"></div>
+</div>
+
+<!-- 拖入考试日程文件时的涟漪动画层（仅计划管理页启用） -->
+<div class="drop-ripple" id="dropRipple" aria-hidden="true">
+  <div class="drop-ripple-mask" id="dropRippleMask"></div>
+  <div class="drop-cursor-glow" id="dropCursorGlow"></div>
+</div>
+
+<!-- 拆分后的脚本：按原执行顺序加载 -->
+<script src="./src/billboard/js/core/01-theme-color.js"></script>
+<script src="./src/billboard/js/core/02-theme-mode.js"></script>
+<script src="./src/billboard/js/core/03-fullscreen.js"></script>
+<script src="./src/billboard/js/clock/01-clock-style.js"></script>
+<script src="./src/billboard/js/clock/02-layout-preview.js"></script>
+<script src="./src/billboard/js/data/01-exam-data.js"></script>
+<script src="./src/billboard/js/data/02-render-home.js"></script>
+<script src="./src/billboard/js/transition/01-plan-morph.js"></script>
+<script src="./src/billboard/js/transition/02-focus-mode.js"></script>
+<script src="./src/billboard/js/transition/03-widget-config.js"></script>
+<script src="./src/billboard/js/navigation/01-navigation.js"></script>
+<script src="./src/billboard/js/subjects/01-subject-dialog.js"></script>
+<script src="./src/billboard/js/subjects/02-subject-storage.js"></script>
+<script src="./src/billboard/js/import/01-exam-import.js"></script>
+<script src="./src/billboard/js/core/04-timer.js"></script>
+<script src="./src/billboard/js/day-management/01-day-management.js"></script>
+<script src="./src/billboard/js/layout/01-plan-column-scroll.js"></script>
+</body>
+</html>
