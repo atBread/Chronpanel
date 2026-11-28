@@ -1,0 +1,59 @@
+/* =========================================================
+   骨架块风格（静态，无动画、无条纹）
+   - 占位块统一用 mdui 默认颜色令牌，与设置页保持一致
+   - 保留圆角与底色质感，数字/文字仍保留显示
+   - 已移除脉冲跳动与渐变条纹滚动效果
+   ========================================================= */
+:root { --skel-radius: 8px; }
+
+/* 基础骨架块：纯色 + 圆角（静态） */
+.skel, .skel-grad {
+  background: rgb(var(--mdui-color-surface-container-highest));
+  border-radius: var(--skel-radius);
+}
+
+/* ---- 应用到首页卡片内的各类块：保留文字，外层套骨架底色 ---- */
+.card { background: rgb(var(--mdui-color-surface-container)); }
+/* 用 fit-content + auto margin 居中，避免 margin-left:50% 把可用宽度压到一半导致窄屏换行 */
+.title {
+  display: block;
+  width: fit-content;
+  max-width: calc(100% - 8px);
+  margin: 0 auto 6px;
+  padding: 4px 18px;
+  white-space: nowrap;
+  background: rgb(var(--mdui-color-surface-container-highest)); border-radius: var(--skel-radius);
+}
+.now-time {
+  border-radius: 12px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+  padding: 6px 0;
+}
+.main-label, .status {
+  display: inline-block; padding: 3px 14px; border-radius: var(--skel-radius);
+  background: rgb(var(--mdui-color-surface-container-highest));
+}
+.main-name {
+  display: inline-block; padding: 5px 22px; border-radius: 10px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+  margin-left: 50%; transform: translateX(-50%);
+  min-width: 240px;              /* 避免"暂无考试安排"等文本换行 */
+  max-width: calc(100% - 8px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cd-unit { background: rgb(var(--mdui-color-surface-container-highest)); }
+.cd-text {
+  display: inline-block; padding: 1px 10px; border-radius: 6px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+}
+
+/* ---- 焦点大界面骨架化 ---- */
+.focus-cd-unit { background: rgb(var(--mdui-color-surface-container-highest)); }
+.focus-cd-num, .focus-clock { text-shadow: none; }
+
+/* ---- 预览块骨架化 ---- */
+.widget-preview { background: rgb(var(--mdui-color-surface-container-highest)); }
+.wp-item { padding: 3px 12px; border-radius: var(--skel-radius); }
+
