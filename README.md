@@ -1,2 +1,2 @@
 # Chronpanel
-Applicable to campus computer big screens for exams and study session time management
+适用于校园电脑大屏的考试、晚自习时间管理软件
