@@ -1,0 +1,1811 @@
+/* ========== 字体 @font-face ========== */
+@font-face {
+  font-family: 'XiaolaiMono';
+  src: url('./XiaolaiMono-Regular.subset.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 横屏首页大框尺寸（仅横屏生效，竖屏宽度保持不变） */
+:root {
+  --home-landscape-width: 1120px;
+  --home-landscape-height: 560px;
+}
+
+/* ========== 基础重置 ========== */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  /* 用 clip 而非 hidden：hidden 会把另一轴计算成 auto，使 html/body
+     变成滚动容器，滚动发生在 body 内部 → mdui 顶栏/底栏监听的 window
+     scroll 事件收不到，shrink/elevate/hide 全部失效。clip 不创建滚动容器。 */
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: rgb(var(--mdui-color-surface));   /* 与设置页背景统一 */
+  color: rgb(var(--mdui-color-on-surface));
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;          /* 供非活动页 absolute 定位参照 */
+  min-height: 100vh;
+  padding: 124px 16px 80px;   /* 为 medium 变体顶栏(112px)预留空间 */
+  /* 不设 overflow-y：让内容自然撑开 document，由 window 统一滚动 */
+}
+body.font-page-open { overflow: hidden; }
+body.focus-mode { overflow: hidden; }
+
+/* ========== 主题配色 ==========
+   配色由 mdui.setColorScheme(种子色) 动态生成，会写入 <html> 的
+   mdui-custom-color-scheme-* 类，自动产出浅色/深色两套变量。
+   这里不再硬编码任何 -light/-dark 颜色，避免覆盖动态生成的配色。 */
+
+/* ========== 顶栏 ========== */
+.app-top-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 900;
+}
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 6px;
+}
+/* 顶栏左上角 logo：1:1 自适应
+   相对下移 5px，使中心与右侧“切换深浅色”按钮中心平齐 */
+.top-bar-logo {
+  width: 30px;
+  height: 30px;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  margin-left: 2px;
+  flex: 0 0 auto;
+  position: relative;
+  top: 5px;
+}
+
+/* ========== 主页面布局 ========== */
+.app {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  /* 首页参与文档流，使用 window 滚动条 */
+}
+body.view-settings .app {
+  /* 设置态：首页脱离文档流（不撑高度），淡出 */
+  position: absolute;
+  top: 124px; left: 0; right: 0;
+  pointer-events: none;
+}
+.page { display: none; }
+.page.active { display: block; }
+
+/* ========== 卡片 ========== */
+.card {
+  background: rgb(var(--mdui-color-surface-container));
+  border-radius: 24px;
+  padding: 26px 24px 22px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.04), 0 1px 3px rgba(0,0,0,.04);
+  margin-bottom: 18px;
+  position: relative;
+}
+.title {
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-align: center;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   时间显示区域 —— 应用 XiaolaiMono 字体
+   ========================================================= */
+.time-font {
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.now-time {
+  font-size: 48px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: rgb(var(--mdui-color-on-surface));
+  line-height: 1.15;
+  cursor: pointer;
+  transition: transform .2s, opacity .2s;
+  margin-bottom: 22px;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+}
+.now-time:active { transform: scale(.97); }
+.divider {
+  height: 1px;
+  background: rgb(var(--mdui-color-outline-variant));
+  margin: 0 0 18px;
+  opacity: .5;
+}
+
+/* ========== 倒计时区域 ========== */
+.main-label {
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  text-align: center;
+}
+.main-name {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  margin: 6px 0 16px;
+  min-height: 30px;
+  color: rgb(var(--mdui-color-primary));
+  transition: color .2s;
+}
+.main-name.waiting { color: rgb(var(--mdui-color-on-surface-variant)); }
+.main-name.running { color: #059669; }
+.main-name.ended   { color: #b45309; }
+
+.cd-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  transition: transform .2s, opacity .2s;
+}
+.cd-row:active { transform: scale(.98); }
+.cd-unit {
+  background: rgb(var(--mdui-color-surface-container-highest));
+  border-radius: 16px;
+  padding: 14px 10px 10px;
+  min-width: 70px;
+  text-align: center;
+  flex: 1;
+  max-width: 100px;
+}
+.cd-num {
+  font-size: 32px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--mdui-color-primary));
+  line-height: 1.1;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+}
+.cd-num.urgent  { color: #dc2626; }
+.cd-num.running { color: #059669; }
+.cd-num.ended   { color: #b45309; }
+.cd-text {
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-top: 5px;
+}
+.status {
+  text-align: center;
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-top: 6px;
+}
+.status.waiting { color: rgb(var(--mdui-color-primary)); }
+.status.running { color: #059669; }
+.status.ended   { color: #b45309; }
+
+/* ========== 考试时间进度条 ========== */
+.exam-progress-wrap {
+  margin-top: 16px;
+}
+.progress-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-bottom: 6px;
+}
+.progress-caption b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.exam-progress-wrap mdui-linear-progress {
+  display: block;
+  width: 100%;
+}
+/* 焦点大界面里的进度条字号放大以匹配大屏 */
+.focus-main .progress-caption {
+  font-size: clamp(11px, 1.6vw, 15px);
+}
+
+/* ========== 按钮（使用 MDUI 默认圆角与高度） ========== */
+.btn-primary {
+  width: 100%;
+  margin-top: 20px;
+}
+
+/* ========== 计划管理页 ========== */
+.plan-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.back-btn {
+  flex: 0 0 auto;
+}
+.page-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: rgb(var(--mdui-color-on-surface));
+}
+.form-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.form-row mdui-select { flex: 1; width: 100%; }
+.form-row mdui-text-field { flex: 1; }
+
+/* ========== 导入考试日程 ========== */
+.import-pane { margin-bottom: 12px; }
+.import-file-name {
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-left: 8px;
+  word-break: break-all;
+}
+.import-opts { flex-wrap: wrap; }
+.import-opts mdui-select, .import-opts mdui-text-field { min-width: 130px; }
+.import-config-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--mdui-color-primary));
+  margin: 18px 0 10px;
+}
+.import-column-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 10px;
+}
+.import-col-item {
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 12px;
+  padding: 10px;
+}
+.import-col-name {
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+.import-col-item mdui-select { width: 100%; }
+.import-preview-table {
+  overflow-x: auto;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 12px;
+  max-height: 300px;
+}
+.import-preview-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.import-preview-table th, .import-preview-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid rgb(var(--mdui-color-outline-variant));
+  text-align: left;
+  white-space: nowrap;
+}
+.import-preview-table th {
+  background: rgb(var(--mdui-color-surface-container-highest));
+  position: sticky; top: 0;
+}
+.import-preview-table tr:last-child td { border-bottom: none; }
+.import-msg { font-size: 12px; margin-top: 8px; line-height: 1.6; }
+.import-msg.err { color: #c62828; }
+.import-msg.ok { color: #2e7d32; }
+.import-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+/* 粘贴文本框：允许纵向拖动调节高度 */
+#importText { width: 100%; }
+#importText::part(input) {
+  resize: vertical;
+  overflow: auto;
+  min-height: 96px;
+  max-height: 60vh;
+}
+
+/* ========== 快捷结束时间 chips 行（选择开始时间后自动展开） ========== */
+.quick-end-row {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-bottom: 0;
+  transition: grid-template-rows .28s ease, opacity .25s ease, margin-bottom .28s ease;
+}
+.quick-end-row.show {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-bottom: 12px;
+}
+.quick-end-clip { overflow: hidden; min-height: 0; }
+.quick-end-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin: 0 0 9px;
+}
+.quick-end-hint::before {
+  content: '';
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgb(var(--mdui-color-primary));
+}
+.quick-end-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.list-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: rgb(var(--mdui-color-on-surface));
+  margin-bottom: 14px;
+}
+/* 设置项标题：左侧带图标 */
+.setting-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.setting-title mdui-icon {
+  color: rgb(var(--mdui-color-primary));
+  font-size: 21px;
+  flex: 0 0 auto;
+}
+.empty {
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* ========== 分天管理（从 branch.html 移植） ========== */
+.subject-picker {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.subject-picker::part(label) { color: rgb(var(--mdui-color-on-surface)); }
+.subject-dropdown {
+  /* fixed 浮出滚动容器：相对视口定位，不受 #examDays / .plan-page-content 的 overflow 裁切 */
+  position: fixed;
+  left: var(--dd-left, 0);
+  top: var(--dd-top, 0);
+  width: var(--dd-width, 280px);
+  z-index: 999997;
+  display: none;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 16px;
+  background: rgb(var(--mdui-color-surface-container-high));
+  box-shadow: 0 8px 24px rgba(0,0,0,.24);
+}
+.subject-dropdown.open { display: block; }
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.subject-grid-button {
+  min-height: 44px;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 12px;
+  background: rgb(var(--mdui-color-surface-container));
+  color: rgb(var(--mdui-color-on-surface));
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .12s, background .12s, border-color .12s;
+}
+.subject-grid-button:hover {
+  background: rgb(var(--mdui-color-surface-container-high));
+  border-color: rgb(var(--mdui-color-primary));
+}
+.subject-grid-button:active { transform: scale(.96); }
+.subject-grid-button.selected {
+  color: rgb(var(--mdui-color-on-primary));
+  background: rgb(var(--mdui-color-primary));
+  border-color: rgb(var(--mdui-color-primary));
+}
+.subject-grid-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+#examDays {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.exam-day-column {
+  flex: 0 0 min(300px, calc(100vw - 72px));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.exam-day-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgb(var(--mdui-color-surface-container-low));
+}
+.exam-day-label {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.exam-day-header mdui-text-field { flex: 1; min-width: 0; }
+/* 超过 3 个科目时才限高并纵向滚动；否则高度随内容变化 */
+.day-subject-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 48px;
+}
+.day-subject-list.scrollable {
+  max-height: 228px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.day-empty {
+  padding: 14px 10px;
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container-low));
+}
+.exam-subject-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container));
+}
+.exam-subject-info { flex: 1; min-width: 0; }
+.exam-subject-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.exam-subject-time {
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+.day-subject-editor {
+  display: none;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container-low));
+}
+.day-subject-editor.open { display: block; }
+.day-subject-form {
+  position: relative;
+  z-index: 10;
+  margin: 0 0 10px;
+}
+.day-subject-form .subject-picker { width: 100%; }
+.day-time-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.day-time-row mdui-text-field { width: 100%; min-width: 0; }
+.day-editor-actions { display: flex; gap: 8px; margin-top: 10px; }
+.day-editor-actions mdui-button { flex: 1; min-width: 0; }
+.day-add-subject { width: 100%; margin-top: 10px; }
+.day-add-subject.is-hidden { display: none !important; }
+.add-exam-day-column {
+  flex: 0 0 170px;
+  margin-top: 14px;
+}
+
+/* ========== 按天卡片组：日期卡在前，科目小卡层叠在后 ==========
+   视觉参照 AstroBox 创作者主页「合集」的卡片堆叠：卡片错层、轻微旋转、
+   悬停/激活时向后展开；动画只改 transform / opacity，避免逐帧重绘。 */
+.exam-day-stack {
+  flex: 0 0 min(300px, calc(100vw - 72px));
+  position: relative;
+  height: 268px;
+  min-width: 0;
+  perspective: 900px;
+}
+.stack-deck { position: absolute; inset: 0; }
+.stack-subject-layer { position: absolute; inset: 0; }
+.stack-subject-card {
+  position: absolute;
+  top: calc(2px + var(--i, 0) * 15px);
+  left: calc(8px + var(--i, 0) * 6px);
+  right: calc(36px - var(--i, 0) * 12px);
+  height: 78px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 14px;
+  background: rgb(var(--mdui-color-surface-container));
+  color: rgb(var(--mdui-color-on-surface));
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  transform: translate3d(calc(var(--i, 0) * 3px), 0, 0) rotate(calc(var(--i, 0) * .7deg));
+  transition: transform 280ms cubic-bezier(.22, 1, .36, 1), box-shadow 200ms;
+}
+.exam-day-stack:hover .stack-subject-card {
+  transform: translate3d(calc(var(--i, 0) * 6px), calc(var(--i, 0) * -5px), 0)
+             rotate(calc(var(--i, 0) * 1.2deg));
+}
+.exam-day-stack.drawer-active .stack-subject-card {
+  transform: translate3d(calc(var(--i, 0) * 10px), calc(var(--i, 0) * -8px), 0)
+             rotate(calc(var(--i, 0) * 1.6deg));
+}
+.exam-day-stack.drawer-active .stack-subject-card.highlight {
+  z-index: 70 !important;
+  transform: translate3d(0, -14px, 0) scale(1.03);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+}
+.stack-subject-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .14); }
+.stack-subject-badge {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  background: rgb(var(--mdui-color-primary-container));
+  color: rgb(var(--mdui-color-on-primary-container));
+}
+.stack-subject-info { flex: 1; min-width: 0; display: block; }
+.stack-subject-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stack-subject-time {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+.stack-front-card {
+  position: absolute;
+  left: 0; right: 44px; top: 72px; bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 20px;
+  background: rgb(var(--mdui-color-surface-container-low));
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .10);
+}
+.stack-front-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stack-front-title { font-size: 14px; font-weight: 600; }
+.stack-front-card mdui-text-field { width: 100%; min-width: 0; }
+.stack-front-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stack-count { font-size: 12px; color: rgb(var(--mdui-color-on-surface-variant)); }
+.stack-view-btn { flex: 1 1 auto; min-width: 0; }
+.stack-front-card .day-add-subject { width: 100%; margin-top: 0; }
+
+/* 点击科目小卡后拉开的侧边栏（与计划页同层，不遮挡 dialog / snackbar） */
+.day-drawer-scrim {
+  position: absolute; inset: 0; z-index: 8;
+  background: rgba(0, 0, 0, .32);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms cubic-bezier(.22, 1, .36, 1);
+}
+.day-drawer-scrim.open { opacity: 1; pointer-events: auto; }
+.day-drawer {
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 9;
+  width: min(380px, 92vw);
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--mdui-color-surface));
+  box-shadow: -12px 0 32px rgba(0, 0, 0, .18);
+  transform: translate3d(100%, 0, 0);
+  transition: transform 300ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+.day-drawer.open { transform: translate3d(0, 0, 0); pointer-events: auto; }
+.day-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 16px 12px;
+  border-bottom: 1px solid rgb(var(--mdui-color-outline-variant));
+}
+.day-drawer-title { font-size: 18px; font-weight: 600; }
+.day-drawer-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+.day-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.day-drawer-body .day-subject-editor { margin-top: 12px; }
+.drawer-subject {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgb(var(--mdui-color-surface-container-low));
+  transition: border-color 180ms, background 180ms;
+}
+.drawer-subject.highlight {
+  border-color: rgb(var(--mdui-color-primary));
+  background: rgb(var(--mdui-color-surface-container));
+}
+.drawer-subject-info { flex: 1; min-width: 0; }
+.drawer-subject-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.drawer-subject-time {
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack-subject-card, .day-drawer, .day-drawer-scrim { transition-duration: .01ms !important; }
+}
+
+/* 考试条目 */
+.exam-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: rgb(var(--mdui-color-surface-container-low));
+  border-radius: 16px;
+  margin-bottom: 10px;
+  border: 1px solid transparent;
+  transition: border-color .2s, background .2s;
+}
+.exam-item.active {
+  border-color: rgb(var(--mdui-color-primary));
+  background: rgb(var(--mdui-color-surface-container));
+}
+.exam-info { flex: 1; min-width: 0; }
+.exam-name {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exam-time {
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-top: 3px;
+}
+.exam-cd {
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  white-space: nowrap;
+  text-align: right;
+  min-width: 110px;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+}
+.exam-cd.urgent  { color: #dc2626; }
+.exam-cd.running { color: #059669; }
+.exam-cd.ended   { color: #b45309; }
+.del-btn {
+  flex: 0 0 auto;
+}
+
+/* ========== 一镜到底层 ========== */
+#morphLayer {
+  position: fixed;
+  z-index: 999997;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  display: none;
+  will-change: left, top, width, height, border-radius, opacity, background-color;
+}
+#morphLayer.visible { opacity: 1; }
+
+/* 计划管理副页面容器 */
+.plan-page-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999996;
+  visibility: hidden;
+  pointer-events: none;
+  background: rgb(var(--mdui-color-surface));
+  touch-action: pan-y;               /* 允许上下滚动，不再把手势当作退出 */
+}
+.plan-page-overlay.active {
+  visibility: visible;
+  pointer-events: auto;
+}
+.plan-page-content {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;               /* 计划页内容可上下滚动 */
+  overscroll-behavior: contain;   /* 滚动不穿透到底层页面 */
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 20px 16px 80px;
+}
+.plan-page-overlay.content-in .plan-page-content { opacity: 1; }
+
+.plan-inner {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 0 0 auto;
+  min-height: 100%;
+}
+/* 列容器竖屏不参与布局，保持与原版完全相同的单栏结构 */
+.plan-column { display: contents; }
+
+/* ========== 焦点模式（点击放大） ========== */
+.focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999989;
+  background: rgb(var(--mdui-color-surface-container-low));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 360ms;
+}
+.focus-overlay.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0s;
+}
+
+.focus-main {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(92vw, 720px);
+  max-height: 80vh;
+  text-align: center;
+  padding: 20px;
+}
+
+/* 焦点模式时钟 */
+.focus-clock {
+  font-size: clamp(56px, 16vw, 120px);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--mdui-color-on-surface));
+  line-height: 1.1;
+  white-space: nowrap;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+}
+.focus-clock-date {
+  font-size: clamp(14px, 2.5vw, 20px);
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-top: 8px;
+}
+/* 横屏且空间足够时，只把焦点视图里的两个指针表盘（Material-You 花瓣 /
+   标准 SVG 圆盘）等比放大到 1.5 倍；数字时间与日期保持原本 1 倍。
+   用 zoom 而非 transform：表盘与指针是固定 px 的子元素，zoom 会把它们
+   连同容器一起等比放大且参与布局占位，数字时钟自然下移，不会重叠。 */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 640px) {
+  #focusClockView > .analog-clock,
+  #focusClockView > .round-clock-wrap { zoom: 1.5; }
+}
+
+/* 焦点模式倒计时 */
+.focus-cd-label {
+  font-size: clamp(14px, 2.2vw, 18px);
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-bottom: 8px;
+}
+.focus-cd-name {
+  font-size: clamp(20px, 3.5vw, 32px);
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: rgb(var(--mdui-color-primary));
+}
+.focus-cd-name.waiting { color: rgb(var(--mdui-color-on-surface-variant)); }
+.focus-cd-name.running { color: #059669; }
+.focus-cd-name.ended   { color: #b45309; }
+.focus-cd-row {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 18px);
+  flex-wrap: nowrap;
+}
+.focus-cd-unit {
+  background: rgb(var(--mdui-color-surface-container-highest));
+  border-radius: clamp(12px, 2vw, 20px);
+  padding: clamp(12px, 2.5vw, 24px) clamp(8px, 1.8vw, 18px);
+  min-width: clamp(60px, 12vw, 120px);
+  text-align: center;
+}
+.focus-cd-num {
+  font-size: clamp(28px, 7vw, 64px);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--mdui-color-primary));
+  line-height: 1.1;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+}
+.focus-cd-num.urgent  { color: #dc2626; }
+.focus-cd-num.running { color: #059669; }
+.focus-cd-num.ended   { color: #b45309; }
+.focus-cd-text {
+  font-size: clamp(11px, 1.6vw, 15px);
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-top: 4px;
+}
+.focus-status {
+  margin-top: 16px;
+  font-size: clamp(13px, 2vw, 17px);
+  color: rgb(var(--mdui-color-on-surface-variant));
+}
+.focus-status.waiting { color: rgb(var(--mdui-color-primary)); }
+.focus-status.running { color: #059669; }
+.focus-status.ended   { color: #b45309; }
+
+/* 右上角小挂件 */
+.focus-pip {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 999994;
+  background: rgb(var(--mdui-color-surface-container));
+  border-radius: 16px;
+  padding: 12px 16px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
+  cursor: pointer;
+  transition: transform .2s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow .2s;
+  user-select: none;
+  max-width: 220px;
+  opacity: 0;
+  transform: scale(.85) translateY(-8px);
+  visibility: hidden;
+  pointer-events: none;
+}
+.focus-pip.active {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+.focus-pip:hover {
+  transform: scale(1.04) translateY(0);
+  box-shadow: 0 10px 30px rgba(0,0,0,.16), 0 3px 8px rgba(0,0,0,.08);
+}
+.focus-pip:active { transform: scale(.97); }
+.focus-pip-label {
+  font-size: 11px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+.focus-pip-clock {
+  font-size: 20px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--mdui-color-on-surface));
+  line-height: 1.2;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+}
+.focus-pip-date {
+  font-size: 10px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-top: 2px;
+}
+.focus-pip-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+  margin-bottom: 2px;
+}
+.focus-pip-name.waiting { color: rgb(var(--mdui-color-on-surface-variant)); }
+.focus-pip-name.running { color: #059669; }
+.focus-pip-name.ended   { color: #b45309; }
+.focus-pip-cd {
+  font-size: 15px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--mdui-color-primary));
+  white-space: nowrap;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+}
+.focus-pip-cd.urgent  { color: #dc2626; }
+.focus-pip-cd.running { color: #059669; }
+.focus-pip-cd.ended   { color: #b45309; }
+.focus-pip-status {
+  font-size: 11px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-top: 2px;
+}
+
+/* 返回 / 全屏按钮组：并行放在左上角 */
+.focus-nav-group {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 999995;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transform: scale(.85);
+  transform-origin: left center;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .25s, transform .25s, visibility 0s linear .25s;
+}
+.focus-overlay.active ~ .focus-nav-group.active {
+  opacity: 1;
+  transform: scale(1);
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity .25s .15s, transform .25s .15s, visibility 0s linear 0s;
+}
+
+/* 提示文字 */
+.focus-hint {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999994;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  background: rgb(var(--mdui-color-surface-container));
+  padding: 8px 18px;
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.08);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .25s, visibility 0s linear .25s;
+  white-space: nowrap;
+}
+.focus-overlay.active ~ .focus-hint.active {
+  opacity: .85;
+  visibility: visible;
+  transition: opacity .25s .3s, visibility 0s linear 0s;
+}
+
+/* 竖屏（<700px）不调节横屏尺寸，隐藏该设置卡片；滑块逻辑仍保留，横屏时恢复显示 */
+@media (max-width: 699.98px) {
+  #layoutSettingsCard { display: none; }
+}
+
+/* =========================================================
+   横屏 / 宽屏：首页左右两栏排布（参照 exam-dashboard.html）
+   - 左栏：时钟 + 数字时间；右栏：状态与倒计时
+   - 窄屏（<700px）仍保持原有的竖向单栏排版
+   ========================================================= */
+@media (min-width: 700px) {
+  .app { max-width: var(--home-landscape-width); }
+  .app > br { display: none; }   /* 宽屏省去竖向留白 */
+  /* 用 .home-card 而非 #dashboardPage .card，便于预览浮层克隆同一套横屏样式 */
+  .home-card {
+    width: 100%;
+    min-height: var(--home-landscape-height);
+    margin-bottom: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-content: center;
+    padding: 28px 40px;
+  }
+  .home-card .title {
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    margin: 0 0 12px;
+    transform: none;
+    text-align: center;
+  }
+  .home-card .clock-panel,
+  .home-card .countdown-panel {
+    align-self: center;
+    min-width: 0;
+  }
+  .home-card .clock-panel { text-align: center; }
+  .home-card .round-clock-wrap { margin: 0 auto 6px; }
+  .home-card .round-clock { width: min(100%, 320px); }
+  .home-card .now-time {
+    font-size: clamp(38px, 5vw, 56px);
+    margin-top: 4px;
+    margin-bottom: 0;
+  }
+  .home-card .divider { display: none; }
+  .home-card .main-label { font-size: 16px; }
+  .home-card .main-name { font-size: 28px; min-height: 38px; }
+  .home-card .cd-unit { max-width: 150px; padding: 16px 8px 12px; }
+  .home-card .cd-num { font-size: clamp(26px, 4vw, 44px); }
+  .home-card .status { font-size: 15px; margin-top: 14px; }
+}
+
+/* =========================================================
+   横屏宽屏：计划管理页信息密度优化（仅本副本启用）
+   - 页面级两栏：左侧「添加考试（按天管理）」，右侧「导入考试日程」+「考试列表」
+   - 按天管理内部改用自适应多列网格：一屏可见更多考试日，不再只能横向拖动
+   - 单个考试日的科目列表阈值放宽，宽屏一次显示约 6 条再滚动
+   - 竖屏 / 窄屏完全沿用原版布局
+   ========================================================= */
+@media (orientation: landscape) and (min-width: 900px) {
+  /* 外层整页不再滚动，滚动交给左右两列各自处理 */
+  .plan-page-content { padding: 24px 30px 20px; overflow: hidden; }
+  .plan-inner {
+    max-width: min(1680px, calc(100vw - 60px));
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(340px, 0.9fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 14px 18px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .plan-inner > .plan-header { grid-column: 1 / -1; }
+
+  /* 两栏之间加分隔线；只有内容确实超高时才给出纵向滚动条 */
+  .plan-column {
+    display: block;
+    min-height: 0;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .plan-column.column-scrollable { overflow-y: auto; padding-right: 6px; }
+  .plan-left {
+    grid-column: 1; grid-row: 2;
+    padding-right: 16px;
+    border-right: 1px solid rgb(var(--mdui-color-outline-variant));
+  }
+  .plan-left.column-scrollable { padding-right: 22px; }
+  .plan-right { grid-column: 2; grid-row: 2; }
+
+  #examDays {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    align-items: start;
+    gap: 16px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .exam-day-column {
+    flex: initial;
+    width: auto;
+    margin-top: 0;
+    gap: 10px;
+  }
+  .exam-day-stack {
+    flex: initial;
+    width: auto;
+    height: 268px;
+  }
+  .exam-day-header { padding: 14px; }
+  .exam-subject-card { padding: 14px; }
+  .exam-subject-name { font-size: 15px; }
+  .exam-subject-time { font-size: 13px; }
+  .day-subject-list.scrollable { max-height: 480px; }
+  .add-exam-day-column {
+    flex: initial;
+    width: 100%;
+    min-height: 96px;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  body { padding: 116px 12px 80px; }
+  .card { padding: 22px 18px 18px; }
+  .cd-row { gap: 6px; }
+  .cd-unit { min-width: 0; padding: 10px 4px 8px; }
+  .cd-num { font-size: 26px; }
+  .now-time { font-size: 38px; }
+  .exam-item { flex-wrap: wrap; }
+  .exam-cd { min-width: 0; }
+  .plan-page-content { padding: 16px 12px 70px; }
+  .focus-pip { top: 14px; right: 14px; padding: 10px 12px; max-width: 160px; }
+  .focus-pip-clock { font-size: 17px; }
+  .focus-pip-cd { font-size: 13px; }
+  .focus-pip-name { font-size: 12px; max-width: 130px; }
+  .focus-nav-group { top: 14px; left: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #morphLayer, .plan-page-content, .focus-overlay, .focus-pip, .focus-nav-group, .focus-hint {
+    transition-duration: .01ms !important;
+    animation: none !important;
+  }
+}
+
+
+/* ========== 焦点大部件切换动效（不改变排版，仅过渡） ========== */
+.focus-main { transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.focus-main.switching-out { opacity: 0; transform: translate(-50%, -50%) scale(0.94); }
+.focus-main.switching-in { animation: focusMainPop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes focusMainPop {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.94); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-main { transition-duration: .01ms !important; }
+  .focus-main.switching-in { animation: none !important; }
+}
+
+/* ========== 拖入文件的涟漪遮罩（从 prompt.html 移植） ========== */
+.drop-ripple {
+  position: fixed; inset: 0; z-index: 1000000;
+  pointer-events: none; overflow: hidden;
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+.drop-ripple.visible { opacity: 1; }
+.drop-ripple-mask {
+  position: absolute; inset: 0; pointer-events: none;
+  background: rgba(8,10,14,.5);
+  clip-path: circle(0px at 50% 50%);
+}
+.drop-ripple.visible .drop-ripple-mask { will-change: clip-path; }
+.drop-cursor-glow {
+  position: absolute; left: 0; top: 0; width: 180px; height: 180px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.55) 18%, rgba(255,255,255,0.22) 42%, rgba(255,255,255,0.06) 68%, rgba(255,255,255,0) 100%);
+  pointer-events: none; opacity: 0; transition: opacity .35s cubic-bezier(0.16,1,0.3,1);
+  mix-blend-mode: screen;
+}
+.drop-ripple.covered .drop-cursor-glow { opacity: 1; }
+
+/* ========== 所有 snackbar 提到最高层 ==========
+   计划管理页 999996 / dialog 999999 / 拖入涟漪 1000000，mdui 默认仅 2400，
+   会被计划页盖住；统一提到 2000002，保证任何界面下都能看见提示。 */
+mdui-snackbar,
+mdui-snackbar[open] {
+  --z-index: 2000002 !important;
+  z-index: 2000002 !important;
+}
+
+/* ========== 修复：自定义科目Dialog浮在plan-page-overlay上层 ========== */
+#customSubjectDialog {
+  --mdui-dialog-z-index: 999998 !important;
+  z-index: 999998 !important;
+}
+/* dialog 内部遮罩层 */
+#customSubjectDialog::part(overlay) {
+  z-index: 999998 !important;
+}
+/* dialog 内容面板 */
+#customSubjectDialog::part(panel) {
+  z-index: 999999 !important;
+}
+/* 给dialog的description插槽内容区域增加顶部内边距，解决第一个text‑field label被切 */
+#customSubjectDialog::part(description) {
+  padding-top: 12px !important;
+}
+
+/* ========== 表格审阅对话框（导入可视化 + 行列功能选择） ========== */
+#tableReviewDialog {
+  --mdui-dialog-z-index: 999998 !important;
+  z-index: 999998 !important;
+}
+#tableReviewDialog::part(overlay) { z-index: 999998 !important; }
+#tableReviewDialog::part(panel) {
+  z-index: 999999 !important;
+  width: min(calc(100vw - 48px), 1440px) !important;
+  height: min(calc(100vh - 48px), 920px) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100vh - 24px) !important;
+  border-radius: 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#tableReviewDialog::part(headline) { padding: 20px 24px 6px; font-size: 20px; font-weight: 600; }
+#tableReviewDialog::part(description) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0 24px !important;
+}
+#tableReviewDialog::part(actions) { padding: 12px 20px 20px; }
+.rv-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; gap: 10px; }
+.rv-tip { font-size: 12px; line-height: 1.6; color: rgb(var(--mdui-color-on-surface-variant)); }
+.rv-scroll {
+  flex: 1 1 auto; min-height: 0;
+  overflow: auto;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.rv-table { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+.rv-table th, .rv-table td {
+  border-bottom: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-right: 1px solid rgb(var(--mdui-color-outline-variant));
+  padding: 6px 8px; text-align: left; white-space: nowrap;
+  max-width: 300px; overflow: hidden; text-overflow: ellipsis;
+}
+.rv-table tr:last-child td, .rv-table tr:last-child th { border-bottom: none; }
+.rv-table th:last-child, .rv-table td:last-child { border-right: none; }
+.rv-table thead th {
+  position: sticky; top: 0; z-index: 3;
+  background: rgb(var(--mdui-color-surface-container-high));
+}
+.rv-table .rv-rowhead {
+  position: sticky; left: 0; z-index: 2;
+  background: rgb(var(--mdui-color-surface-container-low));
+  min-width: 132px;
+}
+.rv-table thead .rv-corner { z-index: 4; left: 0; }
+.rv-idx { font-size: 11px; color: rgb(var(--mdui-color-on-surface-variant)); }
+.rv-topbar {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 8px 16px; padding: 10px 0 2px;
+}
+.rv-topbar-label {
+  font-size: 12px; font-weight: 600;
+  color: rgb(var(--mdui-color-on-surface-variant));
+}
+.rv-topbar mdui-segmented-button-group { --mdui-shape-corner-normal: 12px; font-size: 12px; }
+.rv-topbar mdui-checkbox { font-size: 12px; }
+
+/* 行列角色选项：用 mdui-dropdown 替代原生 select */
+.rv-role-dd { display: block; width: 100%; min-width: 116px; margin-top: 4px; }
+.rv-role-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; min-width: 116px; padding: 4px 8px;
+  font: inherit; font-size: 12px; line-height: 1.4; text-align: left;
+  border: 1px solid rgb(var(--mdui-color-outline-variant));
+  border-radius: 8px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+  color: rgb(var(--mdui-color-on-surface));
+  cursor: pointer;
+}
+.rv-role-trigger::after { content: '▾'; font-size: 10px; opacity: .7; flex: 0 0 auto; }
+.rv-role-dd[disabled] .rv-role-trigger { opacity: .62; cursor: default; }
+.rv-role-dd[disabled] .rv-role-trigger::after { content: ''; }
+.rv-role-menu { min-width: 150px; font-size: 13px; }
+.rv-cell-guess { outline: 2px solid rgb(var(--mdui-color-primary)); outline-offset: -2px; }
+.rv-count { font-size: 13px; color: rgb(var(--mdui-color-primary)); font-weight: 600; }
+.rv-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+
+
+/* =========================================================
+   底部应用栏：mdui-bottom-app-bar + 右下角悬浮 FAB
+   参考 mdui 官方"固定浮动操作按钮"示例（fab-detach）
+   ========================================================= */
+mdui-bottom-app-bar.quick-bar {
+  --z-index: 999993;
+}
+/* 焦点模式隐藏底部应用栏；detach 的 FAB 脱离在 body 上，需单独隐藏 */
+body.quick-nav-hidden mdui-bottom-app-bar.quick-bar { display: none !important; }
+body.quick-nav-hidden #playFab { display: none !important; }
+/* 悬浮 FAB 略微离开边角，避免贴边 */
+mdui-fab#playFab { margin: 0 4px 4px 0; }
+/* 播放按钮使用 mdui 默认主题色（filled FAB = primary 填充 / on-primary 图标），
+   不再覆盖 ::part(button)/::part(icon)，跟随主题自动切换。 */
+
+/* =========================================================
+   设置页面
+   ========================================================= */
+/* =========================================================
+   选项卡切换动画：淡入淡出（复刻 prompt.html）
+   - 页面切换用 opacity 淡入淡出，缓动 cubic-bezier(0.4,0,0.6,1)
+   关键：由 body.view-settings 单一状态驱动两个页面，动画全部交给
+   CSS transition，JS 不再用 setTimeout 改 class —— 快速连点时
+   CSS 会自动从当前插值平滑过渡，绝不会两个页面同时全透明。
+   ========================================================= */
+
+.settings-page-overlay {
+  /* 非设置态：脱离文档流、隐藏、淡出（visibility 延迟到淡出结束）
+     用 fixed 而非 absolute：absolute 元素仍会撑开 body 的滚动高度，
+     设置页内容有 1400+px，导致首页下方出现大片可滚动空白。
+     fixed 完全不参与文档高度计算，同时保留 opacity 淡入淡出。 */
+  position: fixed;
+  top: 124px; left: 0; right: 0;
+  z-index: 800;                /* 低于顶栏(900)，让顶栏覆盖在本页之上 */
+  visibility: hidden;
+  pointer-events: none;
+  background: rgb(var(--mdui-color-surface));
+  opacity: 0;
+  transition: opacity 340ms cubic-bezier(0.4, 0, 0.6, 1), visibility 0s linear 340ms;
+}
+body.view-settings .settings-page-overlay {
+  /* 设置态：参与文档流，内容撑开 body → window 滚动条生效 → 顶栏 shrink 生效 */
+  position: static;
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  transition: opacity 340ms cubic-bezier(0.4, 0, 0.6, 1), visibility 0s;
+}
+.settings-page-content {
+  /* 不再用内部独立滚动条；随 body/window 整体滚动 */
+  box-sizing: border-box;
+  padding: 0 0 20px;
+}
+.settings-inner {
+  max-width: 520px;
+  margin: 0 auto;
+  /* 自然流式布局：元素从首行开始，依次排列并自然换行 */
+}
+/* 首页：切到设置时淡出；切回时淡入（prompt.html 式淡入淡出） */
+#dashboardPage {
+  transition: opacity 340ms cubic-bezier(0.4, 0, 0.6, 1);
+}
+body.view-settings #dashboardPage {
+  opacity: 0;
+  pointer-events: none;
+}
+.settings-desc {
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin: -4px 0 14px;
+  line-height: 1.5;
+}
+/* 深浅色分段按钮：每个按钮带 icon，文字自适应换行 */
+.theme-segmented { width: 100%; }
+.theme-segmented mdui-segmented-button {
+  --mdui-comp-segmented-button-label-font-size: 13px;
+  white-space: nowrap;
+}
+/* 主题配色选择：预设色圆点 + 自定义取色器 */
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+.color-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--mdui-color-outline));
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  transition: transform .15s, box-shadow .15s;
+  flex: 0 0 auto;
+}
+.color-swatch:hover { transform: scale(1.1); }
+.color-swatch.selected {
+  box-shadow: 0 0 0 2px rgb(var(--mdui-color-surface)), 0 0 0 4px rgb(var(--mdui-color-primary));
+}
+.custom-color-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+}
+.custom-color-row input[type="color"] {
+  width: 44px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.custom-color-value {
+  font-variant-numeric: tabular-nums;
+  font-family: 'XiaolaiMono', 'Consolas', monospace;
+  color: rgb(var(--mdui-color-on-surface));
+}
+.widget-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.preview-caption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin: 18px 0 9px;
+}
+.preview-caption::before {
+  content: '';
+  width: 3px; height: 12px; border-radius: 2px;
+  background: rgb(var(--mdui-color-primary));
+}
+.widget-preview {
+  border-radius: 28px;
+  padding: 28px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-height: 216px;
+  justify-content: center;
+  overflow: hidden;
+}
+.widget-preview .wp-item { text-align: center; max-width: 100%; }
+.wp-clock {
+  font-size: 56px;
+  font-variant-numeric: tabular-nums;
+  font-family: 'XiaolaiMono', 'Consolas', monospace;
+  color: rgb(var(--mdui-color-on-surface));
+  line-height: 1.1;
+}
+.wp-subject {
+  font-size: 36px; font-weight: 700;
+  color: rgb(var(--mdui-color-primary));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wp-range, .wp-next {
+  font-size: 20px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  font-variant-numeric: tabular-nums;
+}
+.wp-next b { color: rgb(var(--mdui-color-on-surface)); font-weight: 600; }
+.wp-empty { font-size: 20px; color: rgb(var(--mdui-color-on-surface-variant)); }
+
+/* 焦点大界面里由 chips 控制的部件区 */
+.focus-widgets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  max-width: 100%;
+}
+.focus-widgets .fw-item {
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  text-align: center;
+}
+.focus-widgets .fw-subject {
+  font-size: clamp(28px, 4.316vw, 40px);
+  font-weight: 700;
+  color: rgb(var(--mdui-color-primary));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.focus-widgets .fw-range, .focus-widgets .fw-next, .focus-widgets .fw-clock {
+  font-size: clamp(20px, 2.988vw, 28px);
+  color: rgb(var(--mdui-color-on-surface-variant));
+}
+.focus-widgets .fw-next b { color: rgb(var(--mdui-color-on-surface)); }
+.focus-widgets .fw-clock {
+  font-family: 'XiaolaiMono', 'Consolas', monospace;
+}
+[hidden] { display: none !important; }
+
+/* =========================================================
+   骨架块风格（静态，无动画、无条纹）
+   - 占位块统一用 mdui 默认颜色令牌，与设置页保持一致
+   - 保留圆角与底色质感，数字/文字仍保留显示
+   - 已移除脉冲跳动与渐变条纹滚动效果
+   ========================================================= */
+:root { --skel-radius: 8px; }
+
+/* 基础骨架块：纯色 + 圆角（静态） */
+.skel, .skel-grad {
+  background: rgb(var(--mdui-color-surface-container-highest));
+  border-radius: var(--skel-radius);
+}
+
+/* ---- 应用到首页卡片内的各类块：保留文字，外层套骨架底色 ---- */
+.card { background: rgb(var(--mdui-color-surface-container)); }
+/* 用 fit-content + auto margin 居中，避免 margin-left:50% 把可用宽度压到一半导致窄屏换行 */
+.title {
+  display: block;
+  width: fit-content;
+  max-width: calc(100% - 8px);
+  margin: 0 auto 6px;
+  padding: 4px 18px;
+  white-space: nowrap;
+  background: rgb(var(--mdui-color-surface-container-highest)); border-radius: var(--skel-radius);
+}
+.now-time {
+  border-radius: 12px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+  padding: 6px 0;
+}
+.main-label, .status {
+  display: inline-block; padding: 3px 14px; border-radius: var(--skel-radius);
+  background: rgb(var(--mdui-color-surface-container-highest));
+}
+.main-name {
+  display: inline-block; padding: 5px 22px; border-radius: 10px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+  margin-left: 50%; transform: translateX(-50%);
+  min-width: 240px;              /* 避免"暂无考试安排"等文本换行 */
+  max-width: calc(100% - 8px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cd-unit { background: rgb(var(--mdui-color-surface-container-highest)); }
+.cd-text {
+  display: inline-block; padding: 1px 10px; border-radius: 6px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+}
+
+/* ---- 焦点大界面骨架化 ---- */
+.focus-cd-unit { background: rgb(var(--mdui-color-surface-container-highest)); }
+.focus-cd-num, .focus-clock { text-shadow: none; }
+
+/* ---- 预览块骨架化 ---- */
+.widget-preview { background: rgb(var(--mdui-color-surface-container-highest)); }
+.wp-item { padding: 3px 12px; border-radius: var(--skel-radius); }
+
+/* =========================================================
+   指针式时钟（取自 Material You NewTab，颜色改用 mdui 令牌）
+   ========================================================= */
+.analog-clock {
+  width: min(240px, 54vw);
+  aspect-ratio: 1 / 1;
+  position: relative;
+  margin: 0 auto 6px;
+  display: none;                 /* 由开关控制显隐（默认启用） */
+}
+.analog-clock.enabled { display: block; }
+#analogClock.enabled { cursor: pointer; }   /* 首页点击指针时钟可进入大界面 */
+.analog-clock svg.ac-bg {
+  width: 100%; height: 100%;
+  display: block;
+  position: absolute; inset: 0;
+}
+/* 花瓣背景：浅色用主色浅色调，深色用深色调，随主题自适应 */
+.ac-petal {
+  fill: rgb(var(--mdui-color-primary-container));
+}
+:root:not(.mdui-theme-light):not(.mdui-theme-dark) .ac-petal { fill: rgb(var(--mdui-color-primary-container)); }
+html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container)); }
+
+.analog-clock .ac-center {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px; height: 20px;
+}
+.analog-clock .ac-hand {
+  position: absolute;
+  left: 0;
+  width: 20px;
+  height: 100px;
+  background-color: rgb(var(--mdui-color-on-primary-container));
+  top: -90px;
+  transform-origin: bottom center;
+  border-radius: 10px;
+}
+.ac-hour {
+  height: 80px !important;
+  top: -70px !important;
+  background-color: rgb(var(--mdui-color-primary)) !important;
+}
+/* 轴心旁不再叠加短棒：原先 ::after 会在中心侧面形成小突起 */
+.ac-hour::after,
+.ac-minute::after { display: none; }
+/* 分针加长并越过轴心，让中心定位点被自身盖住；轴心仍严格在表盘中心 */
+.analog-clock .ac-minute {
+  z-index: 3;
+  height: 110px !important;
+  transform-origin: center 100px;
+}
+.ac-second { background-color: transparent !important; z-index: 4; }
+.ac-second::after {
+  content: ""; position: absolute;
+  left: 0;
+  width: 20px; height: 20px;
+  background-color: rgb(var(--mdui-color-primary));
+  top: 2px; border-radius: 100%;   /* 向轴心内移约1.5个点长(30px)，避免溢出花瓣 */
+}
+/* 中心轴点压在分针之下，由加长后的分针自然遮盖 */
+.ac-pin {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: rgb(var(--mdui-color-on-primary-container));
+  z-index: 2;
+}
+/* 焦点大时间界面里的指针时钟：直接复用首页 .analog-clock 的样式与驱动。
+   不要单独放大容器——花瓣 SVG 会跟着放大，但指针是固定 px 尺寸，
+   比例会错位（指针显短、秒针圆点脱离），所以此处不做任何尺寸覆盖。 */
+
+/* =========================================================
+   标准样式时钟（移植自 exam-dashboard.html）
+   - 刻度、数字、日期与指针均为 SVG，随容器等比缩放
+   - 表盘数字与日期数字统一使用 XiaolaiMono，与倒计时数字字体一致
+   ========================================================= */
+.round-clock-wrap {
+  display: none;                 /* 由时钟样式设置控制显隐 */
+  justify-content: center;
+  margin: 0 auto 6px;
+  cursor: pointer;
+}
+.round-clock-wrap.enabled { display: flex; }
+#standardClock.enabled { cursor: pointer; }
+.round-clock {
+  width: min(260px, 58vw);
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 50%;
+  background: rgb(var(--mdui-color-surface-container));
+  filter: drop-shadow(0 8px 14px rgb(var(--mdui-color-on-surface) / .10));
+}
+.clock-face-border {
+  fill: rgb(var(--mdui-color-surface-container));
+  stroke: rgb(var(--mdui-color-outline));
+  stroke-width: 5;
+}
+.clock-tick { stroke: rgb(var(--mdui-color-outline)); stroke-width: 1.2; stroke-linecap: round; }
+.clock-tick.major { stroke: rgb(var(--mdui-color-on-surface-variant)); stroke-width: 1.8; }
+.clock-number {
+  fill: rgb(var(--mdui-color-on-surface));
+  font-size: 32px;
+  font-weight: 400;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.clock-date {
+  fill: rgb(var(--mdui-color-on-surface-variant));
+  font-size: 18px;
+  font-weight: 400;
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.clock-hour { stroke: rgb(var(--mdui-color-on-surface)); stroke-width: 7; stroke-linecap: round; }
+.clock-minute { stroke: rgb(var(--mdui-color-on-surface)); stroke-width: 5; stroke-linecap: round; }
+.clock-second { stroke: rgb(var(--mdui-color-error)); stroke-width: 2; stroke-linecap: round; }
+.clock-pin-outer {
+  fill: rgb(var(--mdui-color-surface-container));
+  stroke: rgb(var(--mdui-color-error));
+  stroke-width: 2;
+}
+/* 时钟样式分段按钮：长标签缩小字号，避免换行 */
+.clock-style-segmented mdui-segmented-button {
+  --mdui-comp-segmented-button-label-font-size: 12px;
+}
+
+/* =========================================================
+   横屏首页尺寸调节 + 拖动预览浮层
+   浮层弹出/淡出效果移植自 prompt.html 的 .home-preview-float
+   ========================================================= */
+.layout-slider-row {
+  margin: 18px 0 24px;
+}
+.layout-slider-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  margin-bottom: 8px;
+}
+.layout-slider-label b {
+  font-family: 'XiaolaiMono', 'Consolas', 'Menlo', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 400;
+  color: rgb(var(--mdui-color-on-surface));
+}
+.layout-slider-row mdui-slider {
+  display: block;
+  width: 100%;
+}
+
+/* 拖动时以 100% 实际尺寸短暂预览当前横屏首页 */
+.layout-preview-float {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 99990;
+  width: min(94vw, 1400px);
+  height: min(84vh, 800px);
+  transform: translate(-50%, -50%) scale(0.92);
+  border-radius: 20px;
+  overflow: auto;
+  background: rgb(var(--mdui-color-surface-container-low) / .96);
+  box-shadow: 0 18px 60px rgba(0,0,0,.28), 0 2px 8px rgba(0,0,0,.12);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 260ms;
+}
+.layout-preview-float.show {
+  opacity: 0.94;
+  transform: translate(-50%, -50%) scale(1);
+  visibility: visible;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0s linear 0s;
+}
+.layout-preview-float .preview-badge {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 0 0 12px 0;
+  font-size: 12px;
+  letter-spacing: .1em;
+  color: rgb(var(--mdui-color-on-surface-variant));
+  background: rgb(var(--mdui-color-surface-container-highest) / .9);
+  pointer-events: none;
+}
+.layout-preview-float.show .preview-badge { opacity: .7; }
+.layout-preview-body {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;   /* 卡片超宽时仍可滚动到两侧 */
+  min-height: calc(100% - 30px);
+  padding: 16px;
+  box-sizing: border-box;
+}
+/* 克隆出来的卡片保持 100% 实际尺寸，不做缩放 */
+.layout-preview-float .home-card {
+  flex: 0 0 auto;
+  margin: 0;
+  box-shadow: 0 8px 30px rgba(0,0,0,.12);
+}
+
