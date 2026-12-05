@@ -365,13 +365,15 @@
    ========================================================= */
 (function initLayoutSettings() {
   const KEY = 'home-landscape-size';
-  const DEFAULTS = { width: 1120, height: 560 };
-  const MIN = { width: 700, height: 420 };
-  const MAX = { width: 1600, height: 1000 };
+  const DEFAULTS = { width: 1120, height: 560, scale: 100 };
+  const MIN = { width: 700, height: 420, scale: 50 };
+  const MAX = { width: 1600, height: 1000, scale: 200 };
   const wSlider = document.getElementById('homeWidthSlider');
   const hSlider = document.getElementById('homeHeightSlider');
+  const sSlider = document.getElementById('homeClockScaleSlider');
   const wValue = document.getElementById('homeWidthValue');
   const hValue = document.getElementById('homeHeightValue');
+  const sValue = document.getElementById('homeClockScaleValue');
   const float = document.getElementById('layoutPreviewFloat');
   const previewBody = document.getElementById('layoutPreviewBody');
   const homeCard = document.querySelector('.home-card');
@@ -384,6 +386,9 @@
       values = {
         width: Math.min(MAX.width, Math.max(MIN.width, saved.width)),
         height: Math.min(MAX.height, Math.max(MIN.height, saved.height)),
+        scale: Number.isFinite(saved.scale)
+          ? Math.min(MAX.scale, Math.max(MIN.scale, saved.scale))
+          : DEFAULTS.scale,
       };
     }
   } catch {}
@@ -396,10 +401,13 @@
     const root = document.documentElement;
     root.style.setProperty('--home-landscape-width', values.width + 'px');
     root.style.setProperty('--home-landscape-height', values.height + 'px');
+    root.style.setProperty('--home-clock-scale', String(values.scale / 100));
     wSlider.value = values.width;
     hSlider.value = values.height;
+    if (sSlider) sSlider.value = values.scale;
     if (wValue) wValue.textContent = values.width + ' px';
     if (hValue) hValue.textContent = values.height + ' px';
+    if (sValue) sValue.textContent = values.scale + '%';
     if (clone) {
       clone.style.width = values.width + 'px';
       clone.style.minHeight = values.height + 'px';
@@ -414,11 +422,11 @@
     hideTimer = null;
     if (!visible) {
       visible = true;
-      if (!clone) {
-        clone = homeCard.cloneNode(true);
-        clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-        previewBody.appendChild(clone);
-      }
+      /* 每次弹出都重新克隆，避免切换看板模式后仍显示旧模式的文案与时间 */
+      if (clone) clone.remove();
+      clone = homeCard.cloneNode(true);
+      clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      previewBody.appendChild(clone);
       clone.style.width = values.width + 'px';
       clone.style.minHeight = values.height + 'px';
       float.classList.add('show');
@@ -437,10 +445,11 @@
   }
 
   function onSlide(which) {
-    const el = which === 'width' ? wSlider : hSlider;
+    const el = which === 'width' ? wSlider : (which === 'height' ? hSlider : sSlider);
+    if (!el) return;
     const n = Number(el.value);
     if (!Number.isFinite(n)) return;
-    values[which] = n;
+    values[which] = Math.min(MAX[which], Math.max(MIN[which], n));
     apply(true);
     showPreview(900);
   }
@@ -449,6 +458,7 @@
   ['input', 'change', 'pointerup', 'pointercancel'].forEach(evt => {
     wSlider.addEventListener(evt, () => onSlide('width'));
     hSlider.addEventListener(evt, () => onSlide('height'));
+    if (sSlider) sSlider.addEventListener(evt, () => onSlide('scale'));
   });
 
   apply(false);
@@ -652,7 +662,11 @@ function render() {
   const exams = getExams()
     .map(ex => ({ ...ex, startMs: new Date(ex.start).getTime(), endMs: new Date(ex.end).getTime() }))
     .sort((a, b) => a.startMs - b.startMs);
-  renderMain(exams, now);
+  if (window.chronpanelIsStudyMode && window.chronpanelIsStudyMode()) {
+    if (typeof window.chronpanelRenderStudyMain === 'function') window.chronpanelRenderStudyMain(now);
+  } else {
+    renderMain(exams, now);
+  }
   renderList(exams, now);
   if (typeof updateWidgetPreview === 'function') updateWidgetPreview(now);
   if (focusMode.active) renderFocus(now);
@@ -662,13 +676,21 @@ function render() {
    一镜到底：计划管理页（可中断）
    ========================================================= */
 (function initMorph() {
-  const openBtn = document.getElementById('openPlanBtn');
+  const examBtn = document.getElementById('openPlanBtn');
+  const studyBtn = document.getElementById('openStudyBtn');
   const closeBtn = document.getElementById('planCloseBtn');
   const overlay = document.getElementById('planPageOverlay');
   const content = overlay.querySelector('.plan-page-content');
   const morphLayer = document.getElementById('morphLayer');
 
-  if (!openBtn || !overlay) return;
+  if (!examBtn || !overlay) return;
+
+  /* 一镜到底的起点/终点按钮随当前看板模式走：晚自习用晚自习编辑按钮，
+     考试用考试编辑按钮。动画开始时再读取，兼容运行中切换模式。 */
+  function morphBtn() {
+    const study = !!(window.chronpanelIsStudyMode && window.chronpanelIsStudyMode());
+    return (study && studyBtn) ? studyBtn : examBtn;
+  }
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const DURATION = prefersReducedMotion ? 0 : 360;
@@ -700,7 +722,7 @@ function render() {
   }
 
   function getButtonColor() {
-    const cs = getComputedStyle(openBtn);
+    const cs = getComputedStyle(morphBtn());
     let bg = cs.backgroundColor;
     if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') {
       const primary = getComputedStyle(document.body).getPropertyValue('--mdui-color-primary').trim();
@@ -714,7 +736,7 @@ function render() {
     return raw.startsWith('rgb') ? raw : `rgb(${raw})`;
   }
   function getButtonRadius(rect) {
-    const cs = getComputedStyle(openBtn);
+    const cs = getComputedStyle(morphBtn());
     const m = (cs.borderRadius || '0px').match(/([\d.]+)px/);
     let rpx = m ? parseFloat(m[1]) : 0;
     const maxR = Math.min(rect.width, rect.height) / 2;
@@ -760,7 +782,7 @@ function render() {
     morphState = 'opening';
     clearRadiusTimer();
 
-    const rect = openBtn.getBoundingClientRect();
+    const rect = morphBtn().getBoundingClientRect();
     const bg = getButtonColor();
     const surface = getSurfaceColor();
     const radius = getButtonRadius(rect);
@@ -829,7 +851,7 @@ function render() {
     overlay.classList.remove('active');
     overlay.setAttribute('aria-hidden', 'true');
 
-    const rect = openBtn.getBoundingClientRect();
+    const rect = morphBtn().getBoundingClientRect();
     const bg = getButtonColor();
     const surface = getSurfaceColor();
     const radius = getButtonRadius(rect);
@@ -902,7 +924,7 @@ function render() {
 
   function interrupt() {
     if (morphState === 'opening') {
-      const btnRect = openBtn.getBoundingClientRect();
+      const btnRect = morphBtn().getBoundingClientRect();
       const layerRect = morphLayer.getBoundingClientRect();
       const notExpanded =
         Math.abs(layerRect.width  - btnRect.width)  < 5 &&
@@ -925,7 +947,7 @@ function render() {
     else if (morphState === 'opening') closeAnim(true);
   };
 
-  openBtn.addEventListener('click', () => {
+  examBtn.addEventListener('click', () => {
     if (window.chronpanelNavigate) window.chronpanelNavigate('plan');
     else window.morphOpen();
   });
@@ -964,13 +986,36 @@ const focusPipCdView = document.getElementById('focusPipCdView');
 
 function renderFocus(now) {
   const d = new Date(now);
+  /* 晚自习与考试共用同一套大时钟 DOM，只替换文案与数据源 */
+  const study = !!(window.chronpanelIsStudyMode && window.chronpanelIsStudyMode());
+  const T = study ? {
+    emptyName: '暂无晚自习安排', emptyStatus: '请设置晚自习',
+    wait: '距离晚自习开始', waitNext: '距离下一节开始',
+    run: '距离本节结束', breakRun: '距离课间休息结束',
+    runningStatus: '晚自习进行中，剩余时间', breakStatus: '课间休息中',
+    ended: '晚自习已结束', pipEmpty: '晚自习倒计时'
+  } : {
+    emptyName: '暂无考试安排', emptyStatus: '请添加考试',
+    wait: '距离考试开始', waitNext: '距离考试开始',
+    run: '距离考试结束', breakRun: '距离考试结束',
+    runningStatus: '考试进行中，剩余时间', breakStatus: '考试进行中，剩余时间',
+    ended: '考试已结束', pipEmpty: '倒计时'
+  };
+  let studyFirst = false, studyBreak = false;
+  if (study && window.chronpanelStudyTarget) {
+    const st = window.chronpanelStudyTarget(now);
+    studyFirst = !!(st.target && st.target.type === 'period' && st.target.index === 1);
+    studyBreak = !!(st.target && st.target.type === 'break');
+  }
   document.getElementById('focusClockTime').textContent =
     pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
   document.getElementById('focusClockDate').textContent =
     d.getFullYear() + '/' + pad(d.getMonth()+1) + '/' + pad(d.getDate())
     + ' ' + ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
 
-  const exam = getActiveExam(now);
+  const exam = study
+    ? ((window.chronpanelStudyTarget && window.chronpanelStudyTarget(now).target) || null)
+    : getActiveExam(now);
   const cdLabel = document.getElementById('focusCdLabel');
   const cdName = document.getElementById('focusCdName');
   const cdA = document.getElementById('focusCdA');
@@ -980,12 +1025,12 @@ function renderFocus(now) {
   const cdStatus = document.getElementById('focusStatus');
 
   if (!exam) {
-    cdLabel.textContent = '倒计时';
-    cdName.textContent = '暂无考试安排';
+    cdLabel.textContent = T.pipEmpty;
+    cdName.textContent = T.emptyName;
     cdName.className = 'focus-cd-name waiting';
     cdA.textContent = '0'; cdB.textContent = '00';
     cdC.textContent = '00'; cdD.textContent = '00';
-    cdStatus.textContent = '请添加考试';
+    cdStatus.textContent = T.emptyStatus;
     cdStatus.className = 'focus-status';
     [cdA, cdB, cdC, cdD].forEach(e => e.className = 'focus-cd-num');
     setExamProgress('focusProgress', 'focusProgressText', null, now);
@@ -995,25 +1040,25 @@ function renderFocus(now) {
     cdName.className = 'focus-cd-name ' + phase;
 
     if (phase === 'waiting') {
-      cdLabel.textContent = '距离考试开始';
+      cdLabel.textContent = study ? (studyFirst ? T.wait : T.waitNext) : T.wait;
       const p = diffParts(exam.startMs - now);
       cdA.textContent = p.days; cdB.textContent = pad(p.hrs);
       cdC.textContent = pad(p.mins); cdD.textContent = pad(p.secs);
       const urgent = p.days === 0 && p.hrs === 0 && p.mins < 30;
       [cdA, cdB, cdC, cdD].forEach(e => { e.className = 'focus-cd-num' + (urgent ? ' urgent' : ''); });
-      cdStatus.textContent = '倒计时中';
+      cdStatus.textContent = study ? '晚自习倒计时中' : '倒计时中';
       cdStatus.className = 'focus-status waiting';
     } else if (phase === 'running') {
-      cdLabel.textContent = '距离考试结束';
+      cdLabel.textContent = study ? (studyBreak ? T.breakRun : T.run) : T.run;
       const p = diffParts(exam.endMs - now);
       cdA.textContent = p.days; cdB.textContent = pad(p.hrs);
       cdC.textContent = pad(p.mins); cdD.textContent = pad(p.secs);
       const urgent = p.days === 0 && p.hrs === 0 && p.mins < 30;
       [cdA, cdB, cdC, cdD].forEach(e => { e.className = 'focus-cd-num running' + (urgent ? ' urgent' : ''); });
-      cdStatus.textContent = '考试进行中，剩余时间';
+      cdStatus.textContent = study ? (studyBreak ? T.breakStatus : T.runningStatus) : T.runningStatus;
       cdStatus.className = 'focus-status running';
     } else {
-      cdLabel.textContent = '考试已结束';
+      cdLabel.textContent = T.ended;
       const p = diffParts(exam.endMs - exam.startMs);
       cdA.textContent = p.days; cdB.textContent = pad(p.hrs);
       cdC.textContent = pad(p.mins); cdD.textContent = pad(p.secs);
@@ -1035,15 +1080,15 @@ function renderFocus(now) {
   pipClockDate.textContent = d.getFullYear() + '/' + pad(d.getMonth()+1) + '/' + pad(d.getDate());
 
   if (!exam) {
-    pipLabel.textContent = '倒计时';
-    pipName.textContent = '暂无考试安排';
+    pipLabel.textContent = T.pipEmpty;
+    pipName.textContent = T.emptyName;
     pipName.className = 'focus-pip-name waiting';
     pipCd.textContent = '--:--:--';
     pipCd.className = 'focus-pip-cd';
     pipStatus.textContent = '';
   } else {
     const phase = getPhase(exam.startMs, exam.endMs, now);
-    pipLabel.textContent = '倒计时';
+    pipLabel.textContent = T.pipEmpty;
     pipName.textContent = exam.name;
     pipName.className = 'focus-pip-name ' + phase;
 
@@ -1072,6 +1117,13 @@ function renderFocus(now) {
 
 /* 依据当前考试上下文，返回当前科目 / 时间段 / 下一科目 */
 function getWidgetContext(now) {
+  if (window.chronpanelIsStudyMode && window.chronpanelIsStudyMode()
+      && window.chronpanelStudyTarget) {
+    const st = window.chronpanelStudyTarget(now);
+    const current = st.target;
+    const next = current ? (st.segments.find(s => s.startMs >= current.endMs) || null) : null;
+    return { exams: st.segments, current, next };
+  }
   const exams = getExams()
     .map(ex => ({ ...ex, startMs: new Date(ex.start).getTime(), endMs: new Date(ex.end).getTime() }))
     .sort((a, b) => a.startMs - b.startMs);
@@ -1085,10 +1137,23 @@ function getWidgetContext(now) {
   return { exams, current, next };
 }
 
+/* 小部件文案：考试 / 晚自习只改标签，不换组件 */
+function getWidgetTextMap() {
+  const study = !!(window.chronpanelIsStudyMode && window.chronpanelIsStudyMode());
+  return study ? {
+    subjectEmpty: '暂无晚自习安排', rangeEmpty: '暂无晚自习时间段',
+    nextPrefix: '下一节次：', nextEmpty: '暂无下一节次'
+  } : {
+    subjectEmpty: '暂无考试安排', rangeEmpty: '暂无考试时间段',
+    nextPrefix: '下一科目：', nextEmpty: '暂无下一科目'
+  };
+}
+
 /* 焦点大界面：按配置渲染小部件 */
 function updateFocusWidgets(now) {
   const cfg = getWidgetConfig();
   const { current, next } = getWidgetContext(now);
+  const L = getWidgetTextMap();
   const d = new Date(now);
 
   const elSub = document.getElementById('fwSubject');
@@ -1102,16 +1167,16 @@ function updateFocusWidgets(now) {
   elNext.hidden = !cfg.next;
   elClock.hidden = !cfg.clock;
 
-  if (cfg.subject) elSub.textContent = current ? current.name : '暂无考试安排';
+  if (cfg.subject) elSub.textContent = current ? current.name : L.subjectEmpty;
   if (cfg.range) {
     elRange.textContent = current
       ? fmtDT(current.start) + ' — ' + fmtDT(current.end)
-      : '暂无考试时间段';
+      : L.rangeEmpty;
   }
   if (cfg.next) {
     elNext.innerHTML = next
-      ? '下一科目：<b>' + escapeHtml(next.name) + '</b>（' + fmtDT(next.start) + '）'
-      : '暂无下一科目';
+      ? L.nextPrefix + '<b>' + escapeHtml(next.name) + '</b>（' + fmtDT(next.start) + '）'
+      : L.nextEmpty;
   }
   if (cfg.clock) {
     elClock.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
@@ -1243,6 +1308,7 @@ function updateWidgetPreview(now) {
   if (!box) return;
   const cfg = getWidgetConfig();
   const { current, next } = getWidgetContext(now || Date.now());
+  const L = getWidgetTextMap();
   const d = new Date(now || Date.now());
   const parts = [];
 
@@ -1252,15 +1318,15 @@ function updateWidgetPreview(now) {
   }
   if (cfg.subject) {
     parts.push('<div class="wp-item wp-subject">' +
-      escapeHtml(current ? current.name : '暂无考试安排') + '</div>');
+      escapeHtml(current ? current.name : L.subjectEmpty) + '</div>');
   }
   if (cfg.range) {
     parts.push('<div class="wp-item wp-range">' +
-      (current ? fmtDT(current.start) + ' — ' + fmtDT(current.end) : '暂无考试时间段') + '</div>');
+      (current ? fmtDT(current.start) + ' — ' + fmtDT(current.end) : L.rangeEmpty) + '</div>');
   }
   if (cfg.next) {
     parts.push('<div class="wp-item wp-next">' +
-      (next ? '下一科目：<b>' + escapeHtml(next.name) + '</b>（' + fmtDT(next.start) + '）' : '暂无下一科目') +
+      (next ? L.nextPrefix + '<b>' + escapeHtml(next.name) + '</b>（' + fmtDT(next.start) + '）' : L.nextEmpty) +
       '</div>');
   }
   box.innerHTML = parts.length
@@ -2597,6 +2663,394 @@ loadPersistSubjectOnBoot();
   });
 })();
 
+
+/* =========================================================
+   看板模式：考试 / 晚自习
+   - 两种模式互不干涉：考试数据仍存 exam_schedule_v2，
+     晚自习配置单独存 evening_study_config_v1
+   - 共用同一套首页倒计时 DOM 与焦点大时钟界面，只切换数据源与文案
+   ========================================================= */
+(function initBoardMode() {
+  const MODE_KEY = 'board_start_mode';
+  const STUDY_KEY = 'evening_study_config_v1';
+  /* 默认：周一至周四，2 节，18:50-20:20(90min) + 10min + 20:30-21:50(80min) */
+  const STUDY_DEFAULT = {
+    days: [1, 2, 3, 4], start: '18:50', periods: 2,
+    durations: [90, 80], breaks: [10]
+  };
+
+  function normalizeMode(v) { return v === 'study' ? 'study' : 'exam'; }
+  function getMode() {
+    try { return normalizeMode(localStorage.getItem(MODE_KEY)); } catch { return 'exam'; }
+  }
+  function isStudyMode() { return getMode() === 'study'; }
+  window.chronpanelGetMode = getMode;
+  window.chronpanelIsStudyMode = isStudyMode;
+
+  function boundedNum(v, def, min, max) {
+    if (v === null || v === undefined || v === '') return def;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : def;
+  }
+  function getStudyConfig() {
+    let cfg = null;
+    try { cfg = JSON.parse(localStorage.getItem(STUDY_KEY)); } catch {}
+    const out = {
+      days: STUDY_DEFAULT.days.slice(), start: STUDY_DEFAULT.start,
+      periods: STUDY_DEFAULT.periods,
+      durations: STUDY_DEFAULT.durations.slice(), breaks: STUDY_DEFAULT.breaks.slice()
+    };
+    if (cfg && typeof cfg === 'object') {
+      if (Array.isArray(cfg.days)) {
+        out.days = cfg.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6);
+      }
+      if (/^\d{1,2}:\d{2}$/.test(cfg.start || '')) out.start = cfg.start;
+      out.periods = boundedNum(cfg.periods, out.periods, 1, 8);
+      const list = (raw, def, min, max, count) => {
+        const src = Array.isArray(raw) ? raw : [raw];
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+          arr.push(boundedNum(src[i], def[Math.min(i, def.length - 1)], min, max));
+        }
+        return arr;
+      };
+      /* 兼容早期单值写法 duration / breakMinutes */
+      out.durations = list(cfg.durations || cfg.duration, STUDY_DEFAULT.durations, 1, 300, out.periods);
+      out.breaks = list(cfg.breaks || cfg.breakMinutes, STUDY_DEFAULT.breaks, 0, 60, Math.max(0, out.periods - 1));
+    }
+    return out;
+  }
+  function saveStudyConfig(cfg) {
+    try { localStorage.setItem(STUDY_KEY, JSON.stringify(cfg)); } catch {}
+  }
+
+  function hm(date) { return pad(date.getHours()) + ':' + pad(date.getMinutes()); }
+  function localDT(date) {
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+      + 'T' + hm(date);
+  }
+  /* 由配置推导各节与课间的时间轴：课间自动填充在相邻两节之间 */
+  function buildStudySegments(cfg, day) {
+    const bits = String(cfg.start).split(':');
+    const cursor = new Date(day);
+    cursor.setHours(Number(bits[0]) || 0, Number(bits[1]) || 0, 0, 0);
+    const segs = [];
+    for (let i = 1; i <= cfg.periods; i++) {
+      const startMs = cursor.getTime();
+      const endMs = startMs + cfg.durations[i - 1] * 60000;
+      segs.push({
+        id: 'p' + i, type: 'period', index: i, name: '第' + i + '节',
+        startMs, endMs, start: localDT(new Date(startMs)), end: localDT(new Date(endMs))
+      });
+      cursor.setTime(endMs);
+      const breakMinutes = cfg.breaks[i - 1] || 0;
+      if (i < cfg.periods && breakMinutes > 0) {
+        const bs = cursor.getTime();
+        const be = bs + breakMinutes * 60000;
+        segs.push({
+          id: 'b' + i, type: 'break', index: i, name: '课间休息',
+          startMs: bs, endMs: be, start: localDT(new Date(bs)), end: localDT(new Date(be))
+        });
+        cursor.setTime(be);
+      }
+    }
+    return segs;
+  }
+  /* 找当前或下一个尚未结束的节/课间；当天未启用则顺延到下一个启用日 */
+  function getStudyTarget(now) {
+    const cfg = getStudyConfig();
+    const base = new Date(now); base.setHours(0, 0, 0, 0);
+    for (let offset = 0; offset <= 7; offset++) {
+      const day = new Date(base);
+      day.setDate(base.getDate() + offset);
+      if (cfg.days.indexOf(day.getDay()) < 0) continue;
+      const segments = buildStudySegments(cfg, day);
+      for (const seg of segments) {
+        if (seg.endMs > now) return { cfg, day, segments, target: seg };
+      }
+    }
+    return { cfg, day: null, segments: [], target: null };
+  }
+  window.chronpanelStudyTarget = getStudyTarget;
+
+  /* 首页倒计时：复用 renderMain 的同一批 DOM */
+  function renderStudyMain(now) {
+    const mainName = document.getElementById('mainName');
+    const mainLabel = document.getElementById('mainLabel');
+    const status = document.getElementById('status');
+    if (!mainName || !mainLabel || !status) return;
+    const nums = ['cdA', 'cdB', 'cdC', 'cdD'].map(id => document.getElementById(id));
+    const units = ['cdAT', 'cdBT', 'cdCT', 'cdDT'].map(id => document.getElementById(id));
+    if (nums.some(e => !e) || units.some(e => !e)) return;
+
+    const { target } = getStudyTarget(now);
+    if (!target) {
+      mainName.textContent = '暂无晚自习安排';
+      mainName.className = 'main-name waiting';
+      mainLabel.textContent = '当前状态';
+      status.textContent = '请设置晚自习';
+      status.className = 'status';
+      nums[0].textContent = '0';
+      nums[1].textContent = nums[2].textContent = nums[3].textContent = '00';
+      ['天', '时', '分', '秒'].forEach((t, i) => { units[i].textContent = t; });
+      nums.forEach(e => { e.className = 'cd-num'; });
+      setExamProgress('examProgress', 'examProgressText', null, now);
+      return;
+    }
+
+    const phase = getPhase(target.startMs, target.endMs, now);
+    mainName.textContent = target.name;
+    mainName.className = 'main-name ' + phase;
+    const p = diffParts(phase === 'waiting' ? target.startMs - now : target.endMs - now);
+    nums[0].textContent = p.days;
+    nums[1].textContent = pad(p.hrs);
+    nums[2].textContent = pad(p.mins);
+    nums[3].textContent = pad(p.secs);
+    ['天', '时', '分', '秒'].forEach((t, i) => { units[i].textContent = t; });
+    const urgent = p.days === 0 && p.hrs === 0 && p.mins < 30;
+    nums.forEach(e => { e.className = 'cd-num ' + phase + (urgent ? ' urgent' : ''); });
+
+    if (phase === 'waiting') {
+      mainLabel.textContent = (target.type === 'period' && target.index === 1)
+        ? '距离晚自习开始' : '距离下一节开始';
+      status.textContent = '晚自习倒计时中';
+      status.className = 'status waiting';
+    } else {
+      mainLabel.textContent = target.type === 'break' ? '距离课间休息结束' : '距离本节结束';
+      status.textContent = target.type === 'break' ? '课间休息中' : '晚自习进行中，剩余时间';
+      status.className = 'status running';
+    }
+    setExamProgress('examProgress', 'examProgressText', target, now);
+  }
+  window.chronpanelRenderStudyMain = renderStudyMain;
+
+  function syncWidgetLabels() {
+    const labels = isStudyMode()
+      ? { subject: '当前节次', range: '晚自习时间段', next: '下一节次', clock: '当前时间' }
+      : { subject: '当前科目', range: '考试时间段', next: '下一科目', clock: '当前时间' };
+    document.querySelectorAll('#widgetChips mdui-chip').forEach(chip => {
+      const text = labels[chip.dataset.widget];
+      if (text) chip.textContent = text;
+    });
+  }
+
+  function applyMode(mode) {
+    const m = normalizeMode(mode);
+    const study = m === 'study';
+    document.body.classList.toggle('mode-study', study);
+    const title = study ? '晚自习看板' : '考试看板';
+    const appTitle = document.getElementById('appTitle');
+    if (appTitle) appTitle.textContent = title;
+    /* 浏览器标签标题固定为 Chronpanel 时间看板，不随看板模式变化 */
+    const cardTitle = document.getElementById('homeCardTitle');
+    if (cardTitle) cardTitle.textContent = study ? '晚自习倒计时时钟' : '考试倒计时时钟';
+    const homeCaption = document.getElementById('homeProgressCaptionText');
+    if (homeCaption) homeCaption.textContent = study ? '晚自习进度' : '考试进度';
+    const focusCaption = document.getElementById('focusProgressCaptionText');
+    if (focusCaption) focusCaption.textContent = study ? '晚自习进度' : '考试进度';
+
+    const planBtn = document.getElementById('openPlanBtn');
+    const studyBtn = document.getElementById('openStudyBtn');
+    if (planBtn) {
+      planBtn.setAttribute('aria-disabled', String(study));
+      planBtn.title = study ? '考试计划（当前为晚自习模式）' : '编辑考试计划';
+    }
+    if (studyBtn) {
+      studyBtn.setAttribute('aria-disabled', String(!study));
+      studyBtn.title = study ? '编辑晚自习计划' : '晚自习计划（当前为考试模式）';
+    }
+    const settingSeg = document.getElementById('boardModeSegmented');
+    if (settingSeg && settingSeg.value !== m) settingSeg.value = m;
+
+    syncWidgetLabels();
+    if (typeof refreshStudyUI === 'function') refreshStudyUI();
+    if (typeof render === 'function') render();
+    if (typeof updateWidgetPreview === 'function') updateWidgetPreview(Date.now());
+  }
+  window.chronpanelApplyMode = applyMode;
+
+  function setMode(mode) {
+    const m = normalizeMode(mode);
+    try { localStorage.setItem(MODE_KEY, m); } catch {}
+    applyMode(m);
+  }
+  window.chronpanelSetMode = setMode;
+
+  /* 模式选择对话框：首次进入必须选择；由禁用按钮触发时允许关闭 */
+  const modeDialog = document.getElementById('modeDialog');
+  const modeSegmented = document.getElementById('modeSegmented');
+  const modeConfirm = document.getElementById('modeConfirmBtn');
+  function openModeDialog(firstRun) {
+    if (!modeDialog) return;
+    modeDialog.closeOnEsc = !firstRun;
+    modeDialog.closeOnOverlayClick = !firstRun;
+    const title = document.getElementById('modeDialogTitle');
+    const desc = document.getElementById('modeDialogDesc');
+    if (title) title.textContent = firstRun ? '选择看板模式' : '请设定当前看板模式';
+    if (desc) desc.textContent = firstRun
+      ? '首次使用，请选择以后打开网页时优先使用的模式。'
+      : '当前看板模式与要设置的内容不匹配，请选择要使用的模式。';
+    if (modeSegmented) modeSegmented.value = firstRun ? '' : getMode();
+    modeDialog.open = true;
+  }
+  window.chronpanelOpenModeDialog = openModeDialog;
+
+  if (modeConfirm) modeConfirm.addEventListener('click', () => {
+    const v = modeSegmented && modeSegmented.value;
+    if (v !== 'exam' && v !== 'study') {
+      mdui.snackbar({ message: '请先选择模式' });
+      return;
+    }
+    setMode(v);
+    modeDialog.closeOnEsc = true;
+    modeDialog.closeOnOverlayClick = true;
+    modeDialog.open = false;
+    mdui.snackbar({ message: (v === 'study' ? '晚自习' : '考试') + '模式已启用' });
+  });
+
+  const settingSeg = document.getElementById('boardModeSegmented');
+  if (settingSeg) settingSeg.addEventListener('change', (e) => {
+    const v = e.target.value;
+    /* applyMode() 回填分段按钮时也会触发 change；值未变则忽略，避免首次访问
+       就写入 localStorage 导致下次不再弹出模式选择对话框。 */
+    if ((v === 'exam' || v === 'study') && v !== getMode()) {
+      setMode(v);
+      mdui.snackbar({ message: '打开网页时优先进入：' + (v === 'study' ? '晚自习' : '考试') });
+    }
+  });
+
+  /* 底栏：非当前模式的计划按钮视觉禁用；点击仍可弹出模式切换对话框。
+     使用捕获阶段，确保在一镜到底的冒泡点击处理之前拦截。 */
+  function guardPlanButton(btn, requiredMode) {
+    if (!btn) return;
+    btn.addEventListener('click', (e) => {
+      if (getMode() !== requiredMode) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openModeDialog(false);
+      }
+    }, true);
+  }
+  guardPlanButton(document.getElementById('openPlanBtn'), 'exam');
+  guardPlanButton(document.getElementById('openStudyBtn'), 'study');
+
+  const studyBtn = document.getElementById('openStudyBtn');
+  if (studyBtn) studyBtn.addEventListener('click', () => {
+    if (typeof isSettingsOpen === 'function' && isSettingsOpen()) setView('home');
+    refreshStudyUI();
+    if (window.chronpanelNavigate) window.chronpanelNavigate('plan');
+    else if (window.morphOpen) window.morphOpen();
+  });
+  const studyCloseBtn = document.getElementById('studyPlanCloseBtn');
+  if (studyCloseBtn) studyCloseBtn.addEventListener('click', () => {
+    if (window.chronpanelNavigate) window.chronpanelNavigate('main');
+    else if (window.morphClose) window.morphClose();
+  });
+
+  /* 晚自习设定界面 */
+  const dayChips = Array.from(document.querySelectorAll('#studyDayChips mdui-chip'));
+  const startInput = document.getElementById('studyStartInput');
+  const periodsInput = document.getElementById('studyPeriodsInput');
+  const durationsBox = document.getElementById('studyDurations');
+  const breaksBox = document.getElementById('studyBreaks');
+  const timeline = document.getElementById('studyTimeline');
+
+  function renderStudyTimeline(cfg) {
+    if (!timeline) return;
+    const day = new Date(); day.setHours(0, 0, 0, 0);
+    const segs = buildStudySegments(cfg, day);
+    if (!segs.length) {
+      timeline.innerHTML = '<div class="study-timeline-row">未启用任何日期</div>';
+      return;
+    }
+    timeline.innerHTML = segs.map(s => {
+      const cls = s.type === 'break' ? ' break' : '';
+      return '<div class="study-timeline-row' + cls + '">'
+        + '<span class="study-timeline-label">' + escapeHtml(s.name) + '</span>'
+        + '<span class="study-timeline-time">' + hm(new Date(s.startMs)) + ' — ' + hm(new Date(s.endMs)) + '</span>'
+        + '<span class="study-timeline-dur">' + Math.round((s.endMs - s.startMs) / 60000) + ' 分钟</span>'
+        + '</div>';
+    }).join('');
+  }
+
+  /* 节数与课间数变化时自动重建输入项：N 节 -> N 个时长 + N-1 个课间 */
+  function renderDurationInputs(cfg) {
+    if (durationsBox) {
+      durationsBox.innerHTML = cfg.durations.map((m, i) =>
+        '<mdui-text-field class="study-dur-input" data-kind="duration" data-index="' + i + '"'
+        + ' label="第' + (i + 1) + '节时长" variant="outlined" type="number" min="1" max="300" value="' + m + '"></mdui-text-field>'
+      ).join('');
+    }
+    if (breaksBox) {
+      breaksBox.innerHTML = cfg.periods <= 1
+        ? '<div class="settings-desc">仅 1 节，无需设置课间休息。</div>'
+        : cfg.breaks.map((m, i) =>
+            '<mdui-text-field class="study-dur-input" data-kind="break" data-index="' + i + '"'
+            + ' label="第' + (i + 1) + '次课间" variant="outlined" type="number" min="0" max="60" value="' + m + '"></mdui-text-field>'
+          ).join('');
+    }
+    document.querySelectorAll('.study-dur-input').forEach(input => {
+      input.addEventListener('change', commitStudyConfig);
+    });
+  }
+
+  function refreshStudyUI() {
+    const cfg = getStudyConfig();
+    dayChips.forEach(chip => {
+      chip.selected = cfg.days.indexOf(Number(chip.dataset.day)) >= 0;
+    });
+    if (startInput) startInput.value = cfg.start;
+    if (periodsInput) periodsInput.value = String(cfg.periods);
+    renderDurationInputs(cfg);
+    renderStudyTimeline(cfg);
+  }
+
+  function commitStudyConfig() {
+    const cfg = getStudyConfig();
+    cfg.days = dayChips.filter(c => c.selected).map(c => Number(c.dataset.day)).sort((a, b) => a - b);
+    if (startInput && /^\d{1,2}:\d{2}$/.test(startInput.value || '')) cfg.start = startInput.value;
+    const nextPeriods = boundedNum(periodsInput && periodsInput.value, cfg.periods, 1, 8);
+    const periodChanged = nextPeriods !== cfg.periods;
+    cfg.periods = nextPeriods;
+    while (cfg.durations.length < cfg.periods) {
+      cfg.durations.push(cfg.durations[cfg.durations.length - 1] || 90);
+    }
+    cfg.durations = cfg.durations.slice(0, cfg.periods);
+    while (cfg.breaks.length < cfg.periods - 1) {
+      cfg.breaks.push(cfg.breaks.length ? cfg.breaks[cfg.breaks.length - 1] : 10);
+    }
+    cfg.breaks = cfg.breaks.slice(0, Math.max(0, cfg.periods - 1));
+
+    /* 节数刚变化时，DOM 里的输入项还是旧数量，先以补齐后的数组为准 */
+    if (!periodChanged) {
+      const durInputs = Array.from(document.querySelectorAll('#studyDurations .study-dur-input'));
+      if (durInputs.length) {
+        cfg.durations = durInputs.map(input => boundedNum(input.value, 90, 1, 300));
+      }
+      const breakInputs = Array.from(document.querySelectorAll('#studyBreaks .study-dur-input'));
+      cfg.breaks = breakInputs.length
+        ? breakInputs.map(input => boundedNum(input.value, 10, 0, 60))
+        : [];
+    }
+
+    saveStudyConfig(cfg);
+    refreshStudyUI();
+    render();
+    if (focusMode.active) renderFocus(Date.now());
+  }
+
+  dayChips.forEach(chip => chip.addEventListener('change', commitStudyConfig));
+  [startInput, periodsInput].forEach(input => {
+    if (input) input.addEventListener('change', commitStudyConfig);
+  });
+
+  /* 初始化：先恢复界面状态，首次访问再弹出模式选择 */
+  refreshStudyUI();
+  let savedMode = null;
+  try { savedMode = localStorage.getItem(MODE_KEY); } catch {}
+  applyMode(savedMode === 'study' ? 'study' : 'exam');
+  if (savedMode !== 'exam' && savedMode !== 'study') openModeDialog(true);
+})();
 
 /* =========================================================
    定时更新
