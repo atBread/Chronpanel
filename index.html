@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no">
 <meta name="renderer" content="webkit">
-<title>考试看板</title>
+<title>Chronpanel 时间看板</title>
 <link rel="icon" type="image/svg+xml" href="https://fonts.gstatic.com/s/i/materialicons/schedule/v12/24px.svg">
 <link rel="stylesheet" href="https://unpkg.com/mdui@2/mdui.css">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
@@ -14,10 +14,10 @@
 </head>
 <body>
 
-<!-- ==================== 顶栏（variant=medium，参考 mdui 示例） ==================== -->
-<mdui-top-app-bar class="app-top-bar" variant="medium" scroll-behavior="shrink elevate">
+<!-- ==================== 顶栏：始终使用小尺寸折叠形态 ==================== -->
+<mdui-top-app-bar class="app-top-bar" variant="small" scroll-behavior="elevate">
   <img class="top-bar-logo" src="./src/favicon.png" alt="合肥六中Logo">
-  <mdui-top-app-bar-title>考试看板</mdui-top-app-bar-title>
+  <mdui-top-app-bar-title id="appTitle">考试看板</mdui-top-app-bar-title>
   <div style="flex-grow: 1"></div>
   <div class="top-bar-actions">
     <mdui-button-icon id="themeToggleBtn" icon="dark_mode" title="切换深浅色"></mdui-button-icon>
@@ -30,7 +30,7 @@
   <!-- ==================== 主页（倒计时） ==================== -->
   <main id="dashboardPage" class="page active">
     <div class="card home-card">
-      <div class="title">考试倒计时时钟</div>
+      <div class="title" id="homeCardTitle">考试倒计时时钟</div>
       <div class="clock-panel">
       <!-- 指针式时钟（由时钟样式设置控制显隐） -->
       <div class="analog-clock" id="analogClock" aria-hidden="true">
@@ -73,7 +73,7 @@
       </div>
       <div class="status" id="status">请添加考试</div>
       <div class="exam-progress-wrap">
-        <div class="progress-caption"><span>考试进度</span><b id="examProgressText">0%</b></div>
+        <div class="progress-caption"><span id="homeProgressCaptionText">考试进度</span><b id="examProgressText">0%</b></div>
         <mdui-linear-progress id="examProgress" value="0"></mdui-linear-progress>
       </div>
       </div>
@@ -85,7 +85,8 @@
 <mdui-bottom-app-bar id="quickBar" class="quick-bar" fab-detach scroll-behavior="hide" scroll-threshold="30">
   <mdui-button-icon id="navHomeBtn" icon="home" title="首页" aria-label="首页"></mdui-button-icon>
   <mdui-button-icon id="navSettingsBtn" icon="settings" title="设置" aria-label="设置"></mdui-button-icon>
-  <mdui-button-icon id="openPlanBtn" icon="edit_calendar" title="编辑考试计划" aria-label="编辑考试计划"></mdui-button-icon>
+  <mdui-button-icon id="openPlanBtn" class="plan-nav-btn" icon="edit_calendar" title="编辑考试计划" aria-label="编辑考试计划"></mdui-button-icon>
+  <mdui-button-icon id="openStudyBtn" class="plan-nav-btn" icon="edit_note" title="编辑晚自习计划" aria-label="编辑晚自习计划" aria-disabled="true"></mdui-button-icon>
   <div style="flex-grow: 1"></div>
   <mdui-fab id="playFab" icon="play_arrow" title="播放全域时间界面" aria-label="播放全域时间界面"></mdui-fab>
 </mdui-bottom-app-bar>
@@ -108,7 +109,7 @@
       </div>
       <div class="focus-status" id="focusStatus">请添加考试日程</div>
       <div class="exam-progress-wrap">
-        <div class="progress-caption"><span>考试进度</span><b id="focusProgressText">0%</b></div>
+        <div class="progress-caption"><span id="focusProgressCaptionText">考试进度</span><b id="focusProgressText">0%</b></div>
         <mdui-linear-progress id="focusProgress" value="0"></mdui-linear-progress>
       </div>
       <div class="focus-widgets" id="focusWidgets">
@@ -234,6 +235,43 @@
       </section>
       </div>
     </div>
+
+    <!-- ==================== 晚自习设定（与考试计划页共用同一 overlay） ==================== -->
+    <div class="study-inner" aria-hidden="true">
+      <div class="plan-header">
+        <mdui-button-icon id="studyPlanCloseBtn" class="back-btn" icon="arrow_back" title="返回"></mdui-button-icon>
+        <h1 class="page-title">晚自习计划管理</h1>
+      </div>
+
+      <section class="card" aria-labelledby="studyDaysTitle">
+        <h2 class="list-title" id="studyDaysTitle">启用日期</h2>
+        <p class="settings-desc">选择晚自习在每周哪几天启用，默认周一至周四。</p>
+        <div class="study-day-chips" id="studyDayChips">
+          <mdui-chip selectable filter data-day="1">周一</mdui-chip>
+          <mdui-chip selectable filter data-day="2">周二</mdui-chip>
+          <mdui-chip selectable filter data-day="3">周三</mdui-chip>
+          <mdui-chip selectable filter data-day="4">周四</mdui-chip>
+          <mdui-chip selectable filter data-day="5">周五</mdui-chip>
+          <mdui-chip selectable filter data-day="6">周六</mdui-chip>
+          <mdui-chip selectable filter data-day="0">周日</mdui-chip>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="studyTimingTitle">
+        <h2 class="list-title" id="studyTimingTitle">时间与节次</h2>
+        <p class="settings-desc">设定第一节开始时间、每节时长与节数；课间休息时间会自动填充到相邻两节之间，仅 1 节时不可调整。</p>
+        <div class="form-row">
+          <mdui-text-field id="studyStartInput" label="第一节开始时间" variant="outlined" type="time"></mdui-text-field>
+          <mdui-text-field id="studyPeriodsInput" label="晚自习节数" variant="outlined" type="number" min="1" max="8"></mdui-text-field>
+        </div>
+        <div class="preview-caption">各节持续时间（分钟）</div>
+        <div class="study-duration-list" id="studyDurations"></div>
+        <div class="preview-caption">各课间休息时间（分钟）</div>
+        <div class="study-duration-list" id="studyBreaks"></div>
+        <div class="preview-caption">时间轴预览</div>
+        <div class="study-timeline" id="studyTimeline"></div>
+      </section>
+    </div>
   </div>
   <!-- 侧边栏：点击某天的科目小卡后拉开，展示并管理当天所有科目 -->
   <div id="dayDrawerScrim" class="day-drawer-scrim" aria-hidden="true"></div>
@@ -279,6 +317,15 @@
         <h1 class="page-title">设置</h1>
       </div>
 
+      <section class="card" aria-labelledby="boardModeSettingsTitle">
+        <h2 class="list-title setting-title" id="boardModeSettingsTitle"><mdui-icon name="dashboard_customize"></mdui-icon>看板模式</h2>
+        <p class="settings-desc">选择打开网页时优先进入的模式；考试与晚自习的数据互不干扰。</p>
+        <mdui-segmented-button-group id="boardModeSegmented" class="theme-segmented" selects="single" full-width>
+          <mdui-segmented-button value="exam" icon="school">考试</mdui-segmented-button>
+          <mdui-segmented-button value="study" icon="auto_stories">晚自习</mdui-segmented-button>
+        </mdui-segmented-button-group>
+      </section>
+
       <section class="card" aria-labelledby="themeSettingsTitle">
         <h2 class="list-title setting-title" id="themeSettingsTitle"><mdui-icon name="brightness_auto"></mdui-icon>深浅色模式</h2>
         <p class="settings-desc">选择应用的显示主题。</p>
@@ -318,7 +365,7 @@
 
       <section class="card" id="layoutSettingsCard" aria-labelledby="layoutSettingsTitle">
         <h2 class="list-title setting-title" id="layoutSettingsTitle"><mdui-icon name="crop_landscape"></mdui-icon>横屏首页尺寸</h2>
-        <p class="settings-desc">仅调节横屏时首页大框的长宽；竖屏宽度保持不变。拖动滑块时会以实际大小短暂弹出预览。</p>
+        <p class="settings-desc">仅调节横屏时首页大框的长宽与时钟块内容缩放；竖屏宽度保持不变。拖动滑块时会以实际大小短暂弹出预览。</p>
         <div class="layout-slider-row">
           <div class="layout-slider-label"><span>卡片宽度</span><b id="homeWidthValue">1120 px</b></div>
           <mdui-slider id="homeWidthSlider" min="700" max="1600" step="20" value="1120" labeled></mdui-slider>
@@ -326,6 +373,10 @@
         <div class="layout-slider-row">
           <div class="layout-slider-label"><span>卡片高度</span><b id="homeHeightValue">560 px</b></div>
           <mdui-slider id="homeHeightSlider" min="420" max="1000" step="20" value="560" labeled></mdui-slider>
+        </div>
+        <div class="layout-slider-row">
+          <div class="layout-slider-label"><span>首页时钟块内容缩放(%)</span><b id="homeClockScaleValue">100%</b></div>
+          <mdui-slider id="homeClockScaleSlider" min="50" max="200" step="5" value="100" labeled></mdui-slider>
         </div>
       </section>
 
@@ -378,11 +429,21 @@
   <mdui-button slot="action" variant="filled" class="btn-primary" icon="download" id="rvConfirm">确认导入</mdui-button>
 </mdui-dialog>
 
+<!-- 看板模式选择对话框：首次打开 / 点击当前模式禁用的计划按钮时弹出 -->
+<mdui-dialog id="modeDialog" close-on-esc close-on-overlay-click>
+  <span slot="headline" id="modeDialogTitle">选择看板模式</span>
+  <div slot="description" id="modeDialogDesc" class="settings-desc" style="margin:0 0 10px;line-height:1.6;">请选择以后打开网页时优先使用的模式。</div>
+  <mdui-segmented-button-group id="modeSegmented" slot="action" class="theme-segmented mode-segmented" selects="single" full-width>
+    <mdui-segmented-button value="exam" icon="school">考试</mdui-segmented-button>
+    <mdui-segmented-button value="study" icon="auto_stories">晚自习</mdui-segmented-button>
+  </mdui-segmented-button-group>
+  <mdui-button slot="action" variant="filled" id="modeConfirmBtn">确定</mdui-button>
+</mdui-dialog>
+
 <div id="morphLayer"></div>
 
-<!-- 拖动尺寸滑块时的 100% 实际大小预览浮层 -->
+<!-- 拖动尺寸/缩放滑块时的 100% 实际大小预览浮层（仅展示卡片本体） -->
 <div class="layout-preview-float" id="layoutPreviewFloat" aria-hidden="true">
-  <div class="preview-badge">预览 · 100%</div>
   <div class="layout-preview-body" id="layoutPreviewBody"></div>
 </div>
 
