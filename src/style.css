@@ -11,6 +11,8 @@
 :root {
   --home-landscape-width: 1120px;
   --home-landscape-height: 560px;
+  /* 首页时钟块内容缩放：zoom 会同步缩放指针等 px 尺寸，避免比例错位 */
+  --home-clock-scale: 1;
 }
 
 /* ========== 基础重置 ========== */
@@ -32,7 +34,7 @@ body {
   align-items: flex-start;
   position: relative;          /* 供非活动页 absolute 定位参照 */
   min-height: 100vh;
-  padding: 124px 16px 80px;   /* 为 medium 变体顶栏(112px)预留空间 */
+  padding: 72px 16px 80px;    /* 顶栏始终为 small 折叠形态(64px)，留出安全间距 */
   /* 不设 overflow-y：让内容自然撑开 document，由 window 统一滚动 */
 }
 body.font-page-open { overflow: hidden; }
@@ -64,8 +66,6 @@ body.focus-mode { overflow: hidden; }
   object-fit: contain;
   margin-left: 2px;
   flex: 0 0 auto;
-  position: relative;
-  top: 5px;
 }
 
 /* ========== 主页面布局 ========== */
@@ -78,7 +78,7 @@ body.focus-mode { overflow: hidden; }
 body.view-settings .app {
   /* 设置态：首页脱离文档流（不撑高度），淡出 */
   position: absolute;
-  top: 124px; left: 0; right: 0;
+  top: 72px; left: 0; right: 0;
   pointer-events: none;
 }
 .page { display: none; }
@@ -100,6 +100,15 @@ body.view-settings .app {
   color: rgb(var(--mdui-color-on-surface-variant));
   margin-bottom: 6px;
   white-space: nowrap;
+}
+/* 首页时钟块：整体居中；zoom 让 SVG 与指针等固定 px 尺寸同步缩放，避免错位 */
+.home-card .clock-panel {
+  text-align: center;
+  justify-self: center;
+  width: 100%;
+}
+.home-card .clock-panel > * {
+  zoom: var(--home-clock-scale);
 }
 
 /* =========================================================
@@ -902,7 +911,7 @@ body.view-settings .app {
 .focus-status.running { color: #059669; }
 .focus-status.ended   { color: #b45309; }
 
-/* 右上角小挂件 */
+/* 右上角小挂件：整体放大到原来的 133%，以右上角为锚点，不占用额外边距 */
 .focus-pip {
   position: fixed;
   top: 20px;
@@ -918,21 +927,22 @@ body.view-settings .app {
   user-select: none;
   max-width: 220px;
   opacity: 0;
-  transform: scale(.85) translateY(-8px);
+  transform-origin: top right;
+  transform: scale(1.13) translateY(-8px);   /* 0.85 × 1.33 */
   visibility: hidden;
   pointer-events: none;
 }
 .focus-pip.active {
   opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: scale(1.33) translateY(0);
   visibility: visible;
   pointer-events: auto;
 }
 .focus-pip:hover {
-  transform: scale(1.04) translateY(0);
+  transform: scale(1.38) translateY(0);      /* 1.04 × 1.33 */
   box-shadow: 0 10px 30px rgba(0,0,0,.16), 0 3px 8px rgba(0,0,0,.08);
 }
-.focus-pip:active { transform: scale(.97); }
+.focus-pip:active { transform: scale(1.29); } /* 0.97 × 1.33 */
 .focus-pip-label {
   font-size: 11px;
   color: rgb(var(--mdui-color-on-surface-variant));
@@ -1067,7 +1077,6 @@ body.view-settings .app {
     align-self: center;
     min-width: 0;
   }
-  .home-card .clock-panel { text-align: center; }
   .home-card .round-clock-wrap { margin: 0 auto 6px; }
   .home-card .round-clock { width: min(100%, 320px); }
   .home-card .now-time {
@@ -1155,7 +1164,7 @@ body.view-settings .app {
 }
 
 @media (max-width: 480px) {
-  body { padding: 116px 12px 80px; }
+  body { padding: 72px 12px 80px; }
   .card { padding: 22px 18px 18px; }
   .cd-row { gap: 6px; }
   .cd-unit { min-width: 0; padding: 10px 4px 8px; }
@@ -1361,7 +1370,7 @@ mdui-fab#playFab { margin: 0 4px 4px 0; }
      设置页内容有 1400+px，导致首页下方出现大片可滚动空白。
      fixed 完全不参与文档高度计算，同时保留 opacity 淡入淡出。 */
   position: fixed;
-  top: 124px; left: 0; right: 0;
+  top: 72px; left: 0; right: 0;
   z-index: 800;                /* 低于顶栏(900)，让顶栏覆盖在本页之上 */
   visibility: hidden;
   pointer-events: none;
@@ -1370,7 +1379,7 @@ mdui-fab#playFab { margin: 0 4px 4px 0; }
   transition: opacity 340ms cubic-bezier(0.4, 0, 0.6, 1), visibility 0s linear 340ms;
 }
 body.view-settings .settings-page-overlay {
-  /* 设置态：参与文档流，内容撑开 body → window 滚动条生效 → 顶栏 shrink 生效 */
+  /* 设置态：参与文档流，内容撑开 body → window 滚动条生效 → 顶栏 elevate 生效 */
   position: static;
   visibility: visible;
   pointer-events: auto;
@@ -1760,10 +1769,10 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
   width: min(94vw, 1400px);
   height: min(84vh, 800px);
   transform: translate(-50%, -50%) scale(0.92);
-  border-radius: 20px;
   overflow: auto;
-  background: rgb(var(--mdui-color-surface-container-low) / .96);
-  box-shadow: 0 18px 60px rgba(0,0,0,.28), 0 2px 8px rgba(0,0,0,.12);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
@@ -1772,28 +1781,13 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
               visibility 0s linear 260ms;
 }
 .layout-preview-float.show {
-  opacity: 0.94;
+  opacity: 1;
   transform: translate(-50%, -50%) scale(1);
   visibility: visible;
   transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
               transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
               visibility 0s linear 0s;
 }
-.layout-preview-float .preview-badge {
-  position: sticky;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  display: inline-block;
-  padding: 4px 14px;
-  border-radius: 0 0 12px 0;
-  font-size: 12px;
-  letter-spacing: .1em;
-  color: rgb(var(--mdui-color-on-surface-variant));
-  background: rgb(var(--mdui-color-surface-container-highest) / .9);
-  pointer-events: none;
-}
-.layout-preview-float.show .preview-badge { opacity: .7; }
 .layout-preview-body {
   display: flex;
   align-items: center;
@@ -1802,10 +1796,68 @@ html.mdui-theme-dark .ac-petal { fill: rgb(var(--mdui-color-primary-container));
   padding: 16px;
   box-sizing: border-box;
 }
-/* 克隆出来的卡片保持 100% 实际尺寸，不做缩放 */
+/* 克隆出来的卡片保持 100% 实际尺寸，不做缩放，也不额外加外框/阴影 */
 .layout-preview-float .home-card {
   flex: 0 0 auto;
   margin: 0;
-  box-shadow: 0 8px 30px rgba(0,0,0,.12);
+}
+
+/* =========================================================
+   看板模式 / 晚自习设定
+   ========================================================= */
+/* 底栏中非当前模式的计划按钮：视觉禁用但保留点击以弹出模式切换对话框 */
+.plan-nav-btn[aria-disabled="true"] {
+  opacity: .32;
+  cursor: not-allowed;
+}
+.mode-segmented { width: 100%; min-width: 240px; }
+#modeDialog::part(panel) { max-width: 420px; }
+#modeDialog::part(actions) { padding: 4px 24px 20px; flex-wrap: wrap; }
+
+/* 同一个计划页 overlay 内，按当前模式只显示一栏内容 */
+.study-inner { display: none; }
+body.mode-study .plan-inner { display: none; }
+body.mode-study .study-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  flex: 0 0 auto;
+  min-height: 100%;
+}
+.study-day-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.study-duration-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.study-duration-list mdui-text-field { flex: 1 1 140px; min-width: 120px; }
+.study-duration-list .settings-desc { flex: 1 1 100%; margin: 0; }
+.study-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border-radius: 28px;
+  padding: 18px 20px;
+  background: rgb(var(--mdui-color-surface-container-highest));
+}
+.study-timeline-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: rgb(var(--mdui-color-on-surface));
+}
+.study-timeline-row.break {
+  font-size: 13px;
+  color: rgb(var(--mdui-color-on-surface-variant));
+}
+.study-timeline-label { flex: 0 0 68px; font-weight: 600; }
+.study-timeline-time {
+  font-family: 'XiaolaiMono', 'Consolas', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.study-timeline-dur {
+  margin-left: auto;
+  font-size: 12px;
+  color: rgb(var(--mdui-color-on-surface-variant));
 }
 
